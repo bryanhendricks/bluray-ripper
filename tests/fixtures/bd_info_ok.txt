@@ -1,0 +1,17 @@
+Disc info:
+  Volume Identifier   : EXAMPLE_MOVIE_2010
+  BluRay detected     : yes
+  First Play supported: yes
+  Top menu supported  : yes
+  HDMV titles         : 3
+  BD-J titles         : 0
+  UNSUPPORTED titles  : 0
+  AACS detected       : yes
+  libaacs detected    : yes
+  AACS handled        : yes
+  BD+ detected        : no
+  libbdplus detected  : no
+  BD+ handled         : no
+  BD-J detected       : no
+
+Disc name           : Example Movie

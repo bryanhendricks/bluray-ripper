@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bdrip"
+version = "0.1.0"
+description = "Linux command-line front-end for ripping 1080p Blu-ray discs to MKV (wraps libbluray/ffmpeg or MakeMKV)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "tomli>=1.1; python_version < '3.11'",
+]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Conversion",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+bdrip = "bdrip.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bdrip*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

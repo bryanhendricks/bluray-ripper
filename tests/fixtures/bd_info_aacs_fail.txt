@@ -1,0 +1,9 @@
+Disc info:
+  Volume Identifier   : NEW_RELEASE
+  BluRay detected     : yes
+  AACS detected       : yes
+  libaacs detected    : yes
+  AACS handled        : no
+  AACS error code     : -8
+  BD+ detected        : no
+  libbdplus detected  : yes

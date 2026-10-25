@@ -1,0 +1,11 @@
+MSG:1005,0,1,"MakeMKV v1.17.7 linux(x64-release) started","%1 started","MakeMKV v1.17.7 linux(x64-release)"
+PRGT:5018,0,"Scanning CD-ROM devices"
+PRGC:5018,0,"Scanning CD-ROM devices"
+PRGV:0,0,65536
+PRGT:5024,0,"Saving to MKV file"
+PRGC:5017,0,"Saving all titles to MKV files"
+PRGV:0,0,65536
+PRGV:16384,16384,65536
+PRGV:32768,32768,65536
+PRGV:65536,65536,65536
+MSG:5036,260,1,"Copy complete. 1 titles saved.","Copy complete. %1 titles saved.","1"

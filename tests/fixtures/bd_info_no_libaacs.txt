@@ -1,0 +1,6 @@
+Disc info:
+  Volume Identifier   : SOME_DISC
+  BluRay detected     : yes
+  AACS detected       : yes
+  libaacs detected    : no
+  AACS handled        : no

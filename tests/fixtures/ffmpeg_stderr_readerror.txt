@@ -1,0 +1,3 @@
+[bluray @ 0x5612d3e0] read error
+[mpegts @ 0x5612d3f0] Packet corrupt (stream = 1, dts = 3412345678).
+bluray:/dev/sr0: Input/output error

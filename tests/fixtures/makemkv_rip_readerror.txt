@@ -1,0 +1,6 @@
+MSG:1005,0,1,"MakeMKV v1.17.7 linux(x64-release) started","%1 started","MakeMKV v1.17.7 linux(x64-release)"
+PRGT:5024,0,"Saving to MKV file"
+PRGV:20000,20000,65536
+MSG:2003,0,3,"Error 'Scsi error - MEDIUM ERROR:L-EC UNCORRECTABLE ERROR' occurred while reading '/BDMV/STREAM/00055.m2ts' at offset '10276306944'","Error '%1' occurred while reading '%2' at offset '%3'","Scsi error - MEDIUM ERROR:L-EC UNCORRECTABLE ERROR","/BDMV/STREAM/00055.m2ts","10276306944"
+MSG:5003,0,2,"Failed to save title 0 to file /tmp/x/Example_Movie_t00.mkv","Failed to save title %1 to file %2","0","/tmp/x/Example_Movie_t00.mkv"
+MSG:5037,516,2,"Copy complete. 0 titles saved, 1 failed.","Copy complete. %1 titles saved, %2 failed.","0","1"

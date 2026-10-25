@@ -1,0 +1,2 @@
+[bluray @ 0x55d0c8a3e0c0] Your libaacs can't decrypt this media
+bluray:/dev/sr0: Operation not permitted
