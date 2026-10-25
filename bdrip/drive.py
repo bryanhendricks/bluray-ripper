@@ -94,10 +94,8 @@ def ensure_disc(device: str) -> None:
         raise NoDiscError(f"{device} is not ready yet.", "Wait a few seconds for the disc to spin up, then retry.")
     if not os.access(device, os.R_OK):
         raise DevicePermissionError(f"No read permission on {device}.", permission_hint(device))
-    sg = sg_for(device)
-    if sg and not os.access(sg, os.R_OK | os.W_OK):
-        raise DevicePermissionError(f"No read/write permission on {sg} (needed for drive authentication).",
-                                    permission_hint(sg))
+    # /dev/sg* access is not checked here: libaacs can authenticate through
+    # /dev/srN. MakeMKV needs it; doctor reports it and MakeMKV's failure hint says so.
 
 
 def device_group(path: str) -> str | None:
