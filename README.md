@@ -67,7 +67,9 @@ The script:
 3. Installs the build dependencies with apt or dnf.
 4. Builds without the GUI and installs into `/usr`, using sudo for both steps.
 
-MakeMKV shows its licence during the build, and you accept it yourself. The
+MakeMKV shows its licence during the build, and you accept it yourself. Once
+you've read it, `--accept-eula` answers the prompt on later runs, for example
+for updates. The licence text is saved in the build folder the script prints. The
 script doesn't register MakeMKV: enter a key in its GUI, or as `app_Key` in
 `~/.MakeMKV/settings.conf`, when you need one. bdrip only reports when the
 evaluation or key has expired.
