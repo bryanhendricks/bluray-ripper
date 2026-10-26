@@ -137,7 +137,8 @@ def check_makemkv() -> list[Check]:
 
     if proc.which("makemkvcon") is None:
         return [Check("makemkvcon", INFO, "not found (optional MakeMKV backend)",
-                      "Install MakeMKV following the Linux instructions on makemkv.com, if you want this backend.")]
+                      "If you want this backend, install MakeMKV following the Linux instructions on "
+                      "makemkv.com, or run scripts/install-makemkv.sh from the bdrip repository.")]
     probe = MakeMKVBackend().probe()
     if probe.key_problem:
         return [Check("makemkvcon", FAIL, f"{probe.version or 'installed'}: {probe.key_problem}",

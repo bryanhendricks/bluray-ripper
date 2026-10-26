@@ -51,10 +51,29 @@ Package names change between releases. If one isn't found, try `dnf search libbl
 
 ### MakeMKV (optional)
 
-Install MakeMKV whichever way you prefer, for example by building it from the
-instructions on makemkv.com. bdrip needs the `makemkvcon` program on your `PATH`
-and runs no MakeMKV setup of its own. Register MakeMKV in its own UI, or in
-`~/.MakeMKV/settings.conf`.
+bdrip needs the `makemkvcon` program on your `PATH`. To build it from
+makemkv.com the way the upstream Linux instructions describe, run:
+
+```sh
+scripts/install-makemkv.sh            # latest version; --version X.Y.Z to pin one
+```
+
+The script:
+
+1. Finds the current version on makemkv.com.
+2. Downloads the `makemkv-oss` and `makemkv-bin` tarballs and checks them
+   against MakeMKV's published SHA-256 list. It doesn't check the list's PGP
+   signature.
+3. Installs the build dependencies with apt or dnf.
+4. Builds without the GUI and installs into `/usr`, using sudo for both steps.
+
+MakeMKV shows its licence during the build, and you accept it yourself. The
+script doesn't register MakeMKV: enter a key in its GUI, or as `app_Key` in
+`~/.MakeMKV/settings.conf`, when you need one. bdrip only reports when the
+evaluation or key has expired.
+
+MakeMKV beta builds stop working a while after their release. To update, run
+the script again.
 
 ### bdrip itself
 
