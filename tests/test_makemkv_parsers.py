@@ -131,3 +131,27 @@ def test_truncated_scan_is_reported(fixture):
     disc = parse_info(cut, "/dev/sr0")
     assert len(disc.titles) == 50
     assert any("announced 103 titles but listed only 50" in n for n in disc.notes)
+
+
+def test_rip_reports_lost_drive(monkeypatch, tmp_path, fixture):
+    # Seen on the real drive when USB dropped out mid-rip and the retry found no drive.
+    from bdrip import proc
+    from bdrip.backends.makemkv import MakeMKVBackend
+    from bdrip.errors import NoDiscError
+
+    lines = [
+        'MSG:1005,0,1,"MakeMKV v2.0.0 linux(x64-release) started","%1 started","x"',
+        'MSG:5042,0,0,"The program can\'t find any usable optical drives.","x"',
+        'MSG:2024,16777216,1,"Unknown device - \'/dev/sr0\'","x","/dev/sr0"',
+        'MSG:5010,0,0,"Failed to open disc","Failed to open disc"',
+    ]
+
+    def fake_stream(args, on_line, *, idle_timeout=None, tail_lines=200):
+        for line in lines:
+            on_line(line)
+        return proc.Result(args, 0)
+
+    monkeypatch.setattr(proc, "stream", fake_stream)
+    disc = parse_info(fixture("real_ironman_makemkv_info.txt"), "/dev/sr0")
+    with pytest.raises(NoDiscError, match="lost the drive"):
+        MakeMKVBackend().rip(disc, disc.titles[36], tmp_path)

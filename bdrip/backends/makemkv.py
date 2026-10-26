@@ -286,6 +286,10 @@ class MakeMKVBackend(Backend):
                     + f": {last}",
                     "Clean the disc and retry. MakeMKV's own retry count can be raised in its preferences.",
                     position=where)
+            if _NO_DRIVE_RE.search(" ".join(m.text for m in messages)):
+                raise NoDiscError(
+                    f"MakeMKV lost the drive or disc at {disc.device} while ripping title {title.number}.",
+                    "Check the USB connection (dmesg | tail) and that the disc is still in the drive, then retry.")
             details = "\n".join(f"    {m.text}" for m in messages[-8:])
             raise BdripError(f"MakeMKV failed to rip title {title.number}." + (f"\n{details}" if details else ""))
         return outputs[0]
