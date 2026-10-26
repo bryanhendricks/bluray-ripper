@@ -2,6 +2,7 @@ import pytest
 
 from bdrip.backends.makemkv import key_problem, parse_info, parse_robot, split_line
 from bdrip.errors import MakeMKVKeyError
+from bdrip.heuristics import detect_main_feature, play_all_numbers
 
 
 def test_split_line_handles_quoted_commas():
@@ -56,3 +57,77 @@ def test_key_problem_ignores_normal_messages(fixture):
 def test_key_problem_by_text(text):
     robot = parse_robot(f'MSG:9999,0,0,"{text}","{text}"')
     assert key_problem(robot.messages) == text
+
+
+def test_real_first_run_evaluation_offer_is_not_a_key_problem(fixture):
+    # MakeMKV 2.0.0's first Blu-ray access prints MSG:5053 (offer to start the
+    # 30-day evaluation) and MSG:5050 (days remaining); neither blocks the rip.
+    text = fixture("real_ironman_makemkv_info.txt")
+    assert key_problem(parse_robot(text).messages) is None
+    disc = parse_info(text, "/dev/sr0")
+    assert "MakeMKV: Evaluation version, 30 day(s) out of 30 remaining" in disc.notes
+
+
+def test_real_ironman_makemkv_info(fixture):
+    disc = parse_info(fixture("real_ironman_makemkv_info.txt"), "/dev/sr0")
+    assert (disc.name, disc.volume_id, len(disc.titles)) == ("Iron Man Disc 1", "IRON_MAN_D1", 103)
+    main = detect_main_feature(disc.titles, 1200)
+    t = main.title
+    assert (t.id, t.playlist, t.duration, t.chapters) == ("4", "00000.mpls", 7561, 15)
+    assert t.size_bytes == 33442940928 and not t.size_is_estimate
+    assert not main.ambiguous
+    assert (t.count("video"), t.count("audio"), t.count("subtitle")) == (1, 4, 8)
+    assert [s.language for s in t.streams if s.kind == "audio"] == ["eng", "eng", "fra", "spa"]
+    # Playlists built from clips that MakeMKV also lists on their own.
+    by_playlist = {x.playlist: x.number for x in disc.titles}
+    assert {by_playlist["00100.mpls"], by_playlist["00200.mpls"]} <= play_all_numbers(disc.titles)
+    assert by_playlist["00000.mpls"] not in play_all_numbers(disc.titles)
+
+
+@pytest.mark.parametrize("text", [
+    "Evaluation version, 12 day(s) out of 30 remaining",
+    "Do you want to start evaluation period now?",
+])
+def test_evaluation_messages_by_text_are_not_key_problems(text):
+    robot = parse_robot(f'MSG:9999,0,0,"{text}","{text}"')
+    assert key_problem(robot.messages) is None
+
+
+def test_real_forced_only_subtitles_are_derived(fixture):
+    # MakeMKV lists a "(forced only)" copy of each subtitle track (flags 6144);
+    # its default selection skips them, so they aren't expected in the output.
+    disc = parse_info(fixture("real_ironman_makemkv_info.txt"), "/dev/sr0")
+    extra = next(t for t in disc.titles if t.playlist == "00026.m2ts")
+    subs = [s for s in extra.streams if s.kind == "subtitle"]
+    assert len(subs) == 8
+    assert [s.language for s in subs if s.derived] == ["eng", "fra", "spa", "por"]
+    assert all(s.description.endswith("(forced only)") for s in subs if s.derived)
+    assert extra.count("subtitle") == 4
+
+
+def test_real_rip_output_progress_and_result(fixture, monkeypatch, tmp_path):
+    from bdrip import proc
+    from bdrip.backends.makemkv import MakeMKVBackend
+
+    def fake_stream(args, on_line, *, idle_timeout=None, tail_lines=200):
+        (tmp_path / "Iron Man Disc 1_t36.mkv").write_bytes(b"\0" * 64)
+        for line in fixture("real_ironman_makemkv_mkv.txt").splitlines():
+            on_line(line)
+        return proc.Result(args, 0)
+
+    monkeypatch.setattr(proc, "stream", fake_stream)
+    disc = parse_info(fixture("real_ironman_makemkv_info.txt"), "/dev/sr0")
+    title = next(t for t in disc.titles if t.id == "36")
+    seen = []
+    out = MakeMKVBackend().rip(disc, title, tmp_path, lambda frac, stage: seen.append(frac))
+    assert out.name == "Iron Man Disc 1_t36.mkv"
+    # Only the saving pass is reported, so progress never goes backwards.
+    assert seen and seen == sorted(seen) and seen[-1] > 0.99
+
+
+def test_truncated_scan_is_reported(fixture):
+    text = fixture("real_ironman_makemkv_info.txt")
+    cut = text[: text.index("TINFO:50,")]
+    disc = parse_info(cut, "/dev/sr0")
+    assert len(disc.titles) == 50
+    assert any("announced 103 titles but listed only 50" in n for n in disc.notes)

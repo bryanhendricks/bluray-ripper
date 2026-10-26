@@ -22,15 +22,23 @@ from .base import Backend, ProgressCallback, no_progress
 AP_TYPE, AP_NAME, AP_LANG_CODE, AP_LANG_NAME, AP_CODEC_ID, AP_CODEC_SHORT, AP_CODEC_LONG = 1, 2, 3, 4, 5, 6, 7
 AP_CHAPTER_COUNT, AP_DURATION, AP_DISK_SIZE, AP_DISK_SIZE_BYTES = 8, 9, 10, 11
 AP_ANGLE_INFO, AP_SOURCE_FILE, AP_CHANNELS, AP_VIDEO_SIZE = 15, 16, 14, 19
-AP_SEGMENTS_MAP, AP_TREE_INFO, AP_VOLUME_NAME, AP_CHANNEL_LAYOUT = 26, 30, 32, 40
+AP_STREAM_FLAGS, AP_SEGMENTS_MAP, AP_TREE_INFO, AP_VOLUME_NAME, AP_CHANNEL_LAYOUT = 22, 26, 30, 32, 40
+# Stream flag MakeMKV sets on the "forced only" copy it derives from a subtitle track.
+STREAM_FLAG_FORCED_ONLY = 0x1000
 STREAM_KIND_CODES = {6201: "video", 6202: "audio", 6203: "subtitle"}
 STREAM_KIND_NAMES = {"video": "video", "audio": "audio", "subtitles": "subtitle"}
 
 # MSG codes MakeMKV uses for expired evaluation / key / too-old-version notices.
-KEY_CODES = {5021, 5052, 5053, 5054, 5055, 5095}
+# 5021 (version too old) and 5055 (evaluation expired) are documented by users;
+# the others are best guesses, backed up by the text match below.
+KEY_CODES = {5021, 5052, 5054, 5055, 5095}
+# Informational, not failures (seen on a real first run of MakeMKV 2.0.0):
+# 5053 offers to start the evaluation period, 5050 says how many days are left.
+MSG_EVAL_OFFER, MSG_EVAL_REMAINING = 5053, 5050
+PRGT_SAVING = "5024"  # PRGT:5024,0,"Saving all titles to MKV files"
 _KEY_TEXT_RE = re.compile(
-    r"evaluation period|registration key|key (?:has )?expired|key is (?:invalid|not valid)|too old|"
-    r"beta key|not registered", re.I)
+    r"(?:evaluation|trial) period (?:has )?(?:expired|ended)|key (?:has )?expired|"
+    r"key is (?:invalid|not valid)|invalid (?:registration )?key|too old|not registered", re.I)
 _READ_ERR_RE = re.compile(r"error .*(?:while reading|reading)|read error|medium error|scsi error|hardware error", re.I)
 _OFFSET_RE = re.compile(r"offset\s*'?(\d+)'?", re.I)
 _SAVED_RE = re.compile(r"(\d+)\s+titles?\s+saved", re.I)
@@ -108,6 +116,11 @@ def key_problem(messages: list[Message]) -> str | None:
     return None
 
 
+def evaluation_note(messages: list[Message]) -> str | None:
+    """MakeMKV's "Evaluation version, N day(s) out of M remaining", if it printed one."""
+    return next((m.text for m in messages if m.code == MSG_EVAL_REMAINING), None)
+
+
 def _stream(attrs: dict[int, tuple[int, str]]) -> Stream | None:
     code, value = attrs.get(AP_TYPE, (0, ""))
     kind = STREAM_KIND_CODES.get(code) or STREAM_KIND_NAMES.get(value.strip().lower())
@@ -118,6 +131,11 @@ def _stream(attrs: dict[int, tuple[int, str]]) -> Stream | None:
     desc = get(AP_CODEC_LONG) or get(AP_CODEC_SHORT) or get(AP_NAME)
     if kind == "audio" and get(AP_CHANNEL_LAYOUT):
         desc = f"{desc} {get(AP_CHANNEL_LAYOUT)}".strip()
+    flags = get(AP_STREAM_FLAGS)
+    forced_only = kind == "subtitle" and (
+        (flags.isdigit() and bool(int(flags) & STREAM_FLAG_FORCED_ONLY)) or "(forced only)" in get(AP_TREE_INFO))
+    if forced_only:
+        desc = f"{desc} (forced only)"
     return Stream(
         kind=kind,
         codec=get(AP_CODEC_ID) or get(AP_CODEC_SHORT),
@@ -125,6 +143,7 @@ def _stream(attrs: dict[int, tuple[int, str]]) -> Stream | None:
         description=desc,
         channels=int(channels) if channels.isdigit() else None,
         resolution=get(AP_VIDEO_SIZE),
+        derived=forced_only,
     )
 
 
@@ -135,6 +154,11 @@ def parse_info(text: str, device: str) -> Disc:
         raise MakeMKVKeyError(f"MakeMKV refuses to run: {problem}", KEY_HINT)
     disc = Disc(device=device, backend="makemkv",
                 volume_id=robot.cinfo.get(AP_VOLUME_NAME, ""), name=robot.cinfo.get(AP_NAME, ""))
+    if (note := evaluation_note(robot.messages)):
+        disc.notes.append(f"MakeMKV: {note}")
+    if robot.tcount and len(robot.tinfo) < robot.tcount:
+        disc.notes.append(f"MakeMKV announced {robot.tcount} titles but listed only {len(robot.tinfo)}; "
+                          "the drive may have dropped out during the scan. Scan again before ripping.")
     for tid in sorted(robot.tinfo):
         attrs = robot.tinfo[tid]
         try:
@@ -212,13 +236,18 @@ class MakeMKVBackend(Backend):
     def rip(self, disc: Disc, title: Title, workdir: Path, progress: ProgressCallback = no_progress) -> Path:
         messages: list[Message] = []
         stage = [""]
+        # makemkvcon re-scans the disc before saving and its PRGV counter runs
+        # once for each, so only the saving pass is reported.
+        saving = [False]
 
         def on_line(line: str) -> None:
             parsed = split_line(line)
             if not parsed:
                 return
             tag, f = parsed
-            if tag == "PRGV" and len(f) >= 3:
+            if tag == "PRGT" and len(f) >= 3:
+                saving[0] = f[0] == PRGT_SAVING or "saving" in f[2].lower()
+            if tag == "PRGV" and len(f) >= 3 and saving[0]:
                 try:
                     total, maximum = int(f[1]), int(f[2])
                 except ValueError:

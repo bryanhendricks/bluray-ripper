@@ -13,6 +13,9 @@ class Stream:
     description: str = ""
     channels: int | None = None
     resolution: str = ""
+    # Made by the backend from another track (MakeMKV's "forced only" subtitles);
+    # not counted as a separate track of the disc.
+    derived: bool = False
 
     def summary(self) -> str:
         bits = [self.language or "und", self.description or self.codec]
@@ -44,7 +47,7 @@ class Title:
         if explicit is not None:
             return explicit
         if self.streams:
-            return sum(1 for s in self.streams if s.kind == kind)
+            return sum(1 for s in self.streams if s.kind == kind and not s.derived)
         return None
 
     @property
