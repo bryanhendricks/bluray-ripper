@@ -20,7 +20,8 @@ bdrip offers to try the other.
 > live (for example under the US DMCA), even for personal backups. You are
 > responsible for complying with your local law. bdrip does not include,
 > download or point to any key material (AACS keys, host certificates, VUK
-> databases), and it does not manage MakeMKV registration keys.
+> databases). bdrip itself does not manage MakeMKV registration keys; the
+> optional Docker image fetches MakeMKV's publicly posted beta key.
 
 ## Install
 
@@ -77,6 +78,40 @@ evaluation or key has expired.
 
 MakeMKV beta builds stop working a while after their release. To update, run
 the script again.
+
+### Docker (MakeMKV included)
+
+The image in `docker/` bundles bdrip, MakeMKV (built from makemkv.com when the
+image is built), ffmpeg and the libbluray tools. Each container starts with
+fresh state. On every start it fetches the current free beta key from
+[MakeMKV's forum](https://forum.makemkv.com/forum/viewtopic.php?f=5&t=1053),
+so there's nothing to register:
+
+```sh
+docker build -f docker/Dockerfile -t bdrip .          # add --build-arg MAKEMKV_VERSION=X.Y.Z to pin
+scripts/docker-bdrip.sh doctor
+scripts/docker-bdrip.sh scan
+scripts/docker-bdrip.sh rip --name "Example Movie (2010)"
+```
+
+`scripts/docker-bdrip.sh` passes in the drive (`/dev/sr0`, or `BDRIP_DEVICE`)
+and its `/dev/sgN`, mounts `~/Videos/Movies` (or `BDRIP_OUTPUT`) at `/output`,
+and runs as your user with the drive's group. Then it runs bdrip with your
+arguments.
+
+Set `MAKEMKV_KEY` to use your own key, or to `NONE` to write no key.
+
+- **Expired beta key:** if the posted key has expired and no new one is up
+  yet, MakeMKV refuses to rip until it is. That can take a few days.
+- **Expired MakeMKV release:** rebuild the image (`docker build --pull ...`)
+  to get the latest version.
+- **`bdrip compress`:** inside the container, paths refer to `/output`, for
+  example `scripts/docker-bdrip.sh compress "/output/Movie (2010)/Movie (2010).mkv"`.
+
+The beta key is fetched by `docker/makemkv_beta_key.py`. Its approach follows
+[jlesage/docker-makemkv](https://github.com/jlesage/docker-makemkv) (MIT), but
+it only accepts text that looks like a key, so a changed page can't put
+anything else into MakeMKV's settings.
 
 ### bdrip itself
 

@@ -5,15 +5,17 @@
 #
 # Running it accepts MakeMKV's licence (src/eula_en_linux.txt in makemkv-bin)
 # on your behalf, without MakeMKV's interactive prompt.
-# This script does not register MakeMKV or handle any keys.
+# This script does not register MakeMKV; see docker/makemkv_beta_key.py.
 #
-# Usage: scripts/install-makemkv.sh [--version X.Y.Z] [--prefix /usr]
+# Usage: scripts/install-makemkv.sh [--version X.Y.Z] [--prefix /usr] [--destdir DIR]
 #                                   [--build-dir DIR] [--no-deps] [--download-only]
+#   --destdir DIR  install under DIR (staged, e.g. for a Docker build) instead of /
 set -euo pipefail
 
 BASE_URL=https://www.makemkv.com/download
 version=""
 prefix=/usr
+destdir=""
 build_dir="${XDG_CACHE_HOME:-$HOME/.cache}/bdrip/makemkv-build"
 install_deps=1
 download_only=0
@@ -25,13 +27,17 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --version) version="${2:?--version needs a value}"; shift 2 ;;
         --prefix) prefix="${2:?--prefix needs a value}"; shift 2 ;;
+        --destdir) destdir="${2:?--destdir needs a value}"; shift 2 ;;
         --build-dir) build_dir="${2:?--build-dir needs a value}"; shift 2 ;;
         --no-deps) install_deps=0; shift ;;
         --download-only) download_only=1; shift ;;
-        -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1" ;;
     esac
 done
+
+# Root (e.g. in a Docker build) needs no sudo.
+if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO=sudo; fi
 
 command -v curl >/dev/null || die "curl is required"
 command -v sha256sum >/dev/null || die "sha256sum is required"
@@ -79,15 +85,15 @@ if [ "$download_only" -eq 1 ]; then
 fi
 
 if [ "$install_deps" -eq 1 ]; then
-    step "Installing build dependencies (needs sudo)"
+    step "Installing build dependencies${SUDO:+ (needs sudo)}"
     if command -v apt-get >/dev/null; then
-        sudo apt-get update
-        sudo apt-get install -y build-essential pkg-config libc6-dev libssl-dev \
-            libexpat1-dev libavcodec-dev zlib1g-dev
+        $SUDO apt-get update
+        $SUDO apt-get install -y --no-install-recommends build-essential pkg-config libc6-dev \
+            libssl-dev libexpat1-dev libavcodec-dev zlib1g-dev
     elif command -v dnf >/dev/null; then
         # pkgconfig() names let dnf pick ffmpeg-free or RPM Fusion's ffmpeg,
         # whichever is installed.
-        sudo dnf install -y gcc-c++ make pkgconf-pkg-config glibc-devel \
+        $SUDO dnf install -y gcc-c++ make pkgconf-pkg-config glibc-devel \
             'pkgconfig(openssl)' 'pkgconfig(expat)' 'pkgconfig(zlib)' 'pkgconfig(libavcodec)'
     else
         die "unknown package manager; install the build tools yourself and use --no-deps"
@@ -106,9 +112,19 @@ echo accepted > "$bin/tmp/eula_accepted"
 echo "Accepted on your behalf. The licence text is in $work/$bin/src/eula_en_linux.txt"
 (cd "$bin" && make)
 
-step "Installing into $prefix (needs sudo)"
-(cd "$oss" && sudo make install)
-(cd "$bin" && sudo make install PREFIX="$prefix")
+# A staged install into a directory you own needs no sudo either.
+if [ -n "$destdir" ]; then
+    mkdir -p "$destdir"
+    [ -w "$destdir" ] && SUDO=""
+fi
+step "Installing into ${destdir}${prefix}${SUDO:+ (needs sudo)}"
+(cd "$oss" && $SUDO make install DESTDIR="$destdir")
+(cd "$bin" && $SUDO make install DESTDIR="$destdir" PREFIX="$prefix")
+
+if [ -n "$destdir" ]; then
+    echo; echo "MakeMKV $version is staged in $destdir (run ldconfig after copying it into place)."
+    exit 0
+fi
 
 step "Checking makemkvcon"
 command -v makemkvcon >/dev/null || die "makemkvcon is not on PATH (is $prefix/bin in PATH?)"
@@ -118,7 +134,7 @@ cat <<EOF
 
 MakeMKV $version is installed. Next:
   - Run 'bdrip doctor' to check the drive, permissions and backends.
-  - Registration is up to you: MakeMKV runs in its evaluation mode until you
-    enter a key in ~/.MakeMKV/settings.conf (app_Key = "...") or in the GUI.
-    See makemkv.com for the current terms.
+  - MakeMKV runs in its evaluation mode until it has a key in
+    ~/.MakeMKV/settings.conf (app_Key = "..."). To fetch and set the current
+    free beta key: python3 docker/makemkv_beta_key.py
 EOF

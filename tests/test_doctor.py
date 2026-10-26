@@ -50,3 +50,16 @@ def test_backend_summary(monkeypatch):
     assert summary.status == doctor.OK and "auto picks libbluray" in summary.detail
     monkeypatch.setattr(proc, "which", lambda name: None)
     assert doctor.backend_summary([]).status == doctor.FAIL
+
+
+def test_run_checks_with_unknown_uid(monkeypatch):
+    # docker run --user <uid> with an id the image's /etc/passwd doesn't know.
+    pwd = pytest.importorskip("pwd")
+    from bdrip import doctor
+
+    def unknown(uid):
+        raise KeyError(uid)
+
+    monkeypatch.setattr(pwd, "getpwuid", unknown)
+    checks = doctor.run_checks()
+    assert all("uid" in c.detail for c in checks if c.name == "groups")

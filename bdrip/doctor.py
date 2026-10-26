@@ -195,9 +195,18 @@ def run_checks() -> list[Check]:
         import grp
         import pwd
 
-        user = pwd.getpwuid(os.getuid()).pw_name
-        groups = {g.gr_name for g in grp.getgrall() if user in g.gr_mem}
-        groups.add(grp.getgrgid(os.getgid()).gr_name)
+        try:
+            user = pwd.getpwuid(os.getuid()).pw_name
+        except KeyError:  # e.g. docker run --user with an id the image doesn't know
+            user = f"uid {os.getuid()}"
+        # The groups this process has (including docker --group-add ones), not
+        # /etc/group, which also lists groups that need a fresh login first.
+        groups = set()
+        for gid in {os.getgid(), *os.getgroups()}:
+            try:
+                groups.add(grp.getgrgid(gid).gr_name)
+            except KeyError:
+                pass
         wanted = [g for g in ("cdrom", "optical") if _group_exists(g)]
         if wanted and not groups & set(wanted):
             checks.append(Check("groups", WARN, f"{user} is not in {' or '.join(wanted)}",
