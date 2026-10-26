@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .. import ffmpeg, proc
 from ..errors import BdripError, DecryptionError, NoDiscError, ReadError, ToolFailedError, ToolNotFoundError
-from ..models import Disc, Title, normalize_playlist
+from ..models import Disc, Stream, Title, normalize_playlist
 from ..units import estimate_size, format_hms, parse_hms
 from .base import Backend, ProgressCallback, no_progress
 
@@ -39,12 +39,15 @@ class BdInfo:
     libaacs_detected: bool | None = None
     aacs_handled: bool | None = None
     aacs_error_code: int | None = None
+    aacs_reason: str = ""  # e.g. "AACS configuration file missing"
     bdplus_detected: bool | None = None
     libbdplus_detected: bool | None = None
     bdplus_handled: bool | None = None
     raw: dict[str, str] = field(default_factory=dict)
 
 
+_REASON_RE = re.compile(r"^\s+\((.+)\)\s*$")
+_AACS_OPEN_RE = re.compile(r"aacs_open\(\) failed:\s*(-?\d+)")
 _KV_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9+ /_-]*?)\s*:\s*(.*?)\s*$")
 
 
@@ -61,11 +64,18 @@ def _yes(value: str | None) -> bool | None:
 
 def parse_bd_info(text: str) -> BdInfo:
     raw: dict[str, str] = {}
+    reasons: dict[str, str] = {}
+    last_key = ""
     for line in text.splitlines():
         m = _KV_RE.match(line)
         if m and m.group(2):
-            key = " ".join(m.group(1).lower().split())
-            raw.setdefault(key, m.group(2))
+            last_key = " ".join(m.group(1).lower().split())
+            raw.setdefault(last_key, m.group(2))
+            continue
+        # bd_info explains a "no" on the following indented line: "      (AACS configuration file missing)"
+        r = _REASON_RE.match(line)
+        if r and last_key:
+            reasons.setdefault(last_key, r.group(1))
     info = BdInfo(raw=raw)
     info.volume_id = raw.get("volume identifier", "")
     info.disc_name = raw.get("disc name", "") or raw.get("di_name", "") or raw.get("name", "")
@@ -76,6 +86,9 @@ def parse_bd_info(text: str) -> BdInfo:
     code = raw.get("aacs error code")
     if code and re.fullmatch(r"-?\d+", code.strip()):
         info.aacs_error_code = int(code)
+    elif (m := _AACS_OPEN_RE.search(text)):  # libbluray's log on stderr: "aacs_open() failed: -2!"
+        info.aacs_error_code = int(m.group(1))
+    info.aacs_reason = reasons.get("aacs handled", "")
     info.bdplus_detected = _yes(raw.get("bd+ detected"))
     info.libbdplus_detected = _yes(raw.get("libbdplus detected"))
     info.bdplus_handled = _yes(raw.get("bd+ handled"))
@@ -91,7 +104,7 @@ def decryption_problem(info: BdInfo) -> DecryptionError | None:
                 "Install libaacs (Debian/Ubuntu: libaacs0, Fedora: libaacs), or " + MAKEMKV_SUGGESTION,
             )
         if info.aacs_handled is False:
-            reason = AACS_ERRORS.get(info.aacs_error_code or 0, "libaacs could not decrypt it")
+            reason = AACS_ERRORS.get(info.aacs_error_code or 0) or info.aacs_reason or "libaacs could not decrypt it"
             return DecryptionError(
                 f"This disc isn't readable with the open-source stack: {reason}.",
                 MAKEMKV_SUGGESTION,
@@ -118,15 +131,26 @@ _FIELDS = {
     "audio": re.compile(r"(?<![A-Z])A\s*:\s*(\d+)"),
     "pg": re.compile(r"\bPG\s*:\s*(\d+)"),
 }
+_CLIP_COUNT_RE = re.compile(r"clips\s*:\s*(\d+)", re.I)
 _CLIP_RE = re.compile(r"(\d{5})\.m2ts|clip[ _]?id\s*:\s*(\d{5})", re.I)
+# `-l` adds indented language lines: "AUD: eng fra spa" / "PG : eng eng fra"
+_LANG_LINE_RE = re.compile(r"^\s+(AUD|PG)\s*:\s*(.*)$")
+_MAIN_TITLE_RE = re.compile(r"^\s*Main title\s*:\s*(\d+)", re.I | re.M)
+
+
+def parse_main_title(text: str) -> int | None:
+    """bd_list_titles' own main-title guess ("Main title: 11"), as a title number."""
+    m = _MAIN_TITLE_RE.search(text)
+    return int(m.group(1)) if m else None
 
 
 def parse_bd_list_titles(text: str, size_mbps: float = 40.0) -> list[Title]:
-    """Parse ``bd_list_titles -a -v`` output.
+    """Parse ``bd_list_titles -l -s 0`` output (libbluray 1.4).
 
-    Tolerant by design: fields are matched individually, and any indented line
-    after an ``index:`` line that names a clip (``00055.m2ts``) contributes to
-    that title's clip list.
+    Tolerant by design: fields are matched individually. Indented ``AUD:`` /
+    ``PG :`` lines give track languages. libbluray 1.4 prints no clip ids, but
+    any indented line naming one (``00055.m2ts``, as some builds print) is
+    collected for duplicate detection.
     """
     titles: list[Title] = []
     current: Title | None = None
@@ -159,8 +183,15 @@ def parse_bd_list_titles(text: str, size_mbps: float = 40.0) -> list[Title]:
                 video_count=int(vals["video"]) if vals["video"] else None,
                 audio_count=int(vals["audio"]) if vals["audio"] else None,
                 subtitle_count=int(vals["pg"]) if vals["pg"] else None,
+                clip_count=int(cc.group(1)) if (cc := _CLIP_COUNT_RE.search(line)) else None,
             )
         elif current is not None and line[:1].isspace():
+            lm = _LANG_LINE_RE.match(line)
+            if lm:
+                kind = "audio" if lm.group(1) == "AUD" else "subtitle"
+                current.streams += [Stream(kind=kind, language="" if lang == "und" else lang)
+                                    for lang in lm.group(2).split()]
+                continue
             for cm in _CLIP_RE.finditer(line):
                 clips.append(cm.group(1) or cm.group(2))
     finish()
@@ -202,6 +233,8 @@ class LibblurayBackend(Backend):
 
     def __init__(self, size_mbps: float = 40.0):
         self.size_mbps = size_mbps
+        # device -> why libaacs/libbdplus can't decrypt the disc last scanned there
+        self._problems: dict[str, DecryptionError] = {}
 
     def available(self) -> tuple[bool, str]:
         missing = [t for t in ("bd_list_titles", "ffmpeg") if proc.which(t) is None]
@@ -216,13 +249,15 @@ class LibblurayBackend(Backend):
         return parse_bd_info(res.stdout + "\n" + res.stderr)
 
     def scan(self, device: str) -> Disc:
+        """List titles. A disc libaacs can't decrypt can still be listed; that
+        problem is reported by ``check_readable`` and raised by ``rip``."""
         info = self.disc_info(device)
-        if info is not None:
-            problem = decryption_problem(info)
-            if problem:
-                raise problem
+        self._problems.pop(device, None)
+        if info is not None and (problem := decryption_problem(info)):
+            self._problems[device] = problem
         try:
-            res = proc.run(["bd_list_titles", "-a", "-v", device], timeout=300, check=False)
+            # No -a: libbluray 1.4 prints no clip ids, so let it drop duplicate playlists itself.
+            res = proc.run(["bd_list_titles", "-l", "-s", "0", device], timeout=300, check=False)
         except ToolNotFoundError as exc:
             exc.hint = "Install libbluray's tools (Debian/Ubuntu: libbluray-bin, Fedora: libbluray-utils)."
             raise
@@ -235,7 +270,10 @@ class LibblurayBackend(Backend):
                     "then run 'bdrip doctor'.",
                 )
             raise ToolFailedError(res, "bd_list_titles found no titles on the disc")
-        disc = Disc(device=device, backend=self.name, titles=titles)
+        disc = Disc(device=device, backend=self.name, titles=titles,
+                    main_title_hint=parse_main_title(res.stdout))
+        if device in self._problems:
+            disc.notes.append(f"{self._problems[device]} (titles can be listed, but not ripped)")
         if info is not None:
             disc.volume_id = info.volume_id
             disc.name = info.disc_name
@@ -244,7 +282,12 @@ class LibblurayBackend(Backend):
             disc.notes.append("bd_info not found: AACS status could not be checked before ripping.")
         return disc
 
+    def check_readable(self, disc: Disc) -> DecryptionError | None:
+        return self._problems.get(disc.device)
+
     def probe_streams(self, disc: Disc, title: Title) -> None:
+        if (problem := self.check_readable(disc)):
+            raise problem
         data = ffmpeg.ffprobe(["-playlist", title.id, "-i", f"bluray:{disc.device}"], timeout=180)
         title.streams = ffmpeg.streams_from_ffprobe(data)
 
@@ -261,6 +304,8 @@ class LibblurayBackend(Backend):
         ]
 
     def rip(self, disc: Disc, title: Title, workdir: Path, progress: ProgressCallback = no_progress) -> Path:
+        if (problem := self.check_readable(disc)):
+            raise problem
         out = workdir / f"title{title.number:02d}.mkv"
         parser = ffmpeg.ProgressParser()
 

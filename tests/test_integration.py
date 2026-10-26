@@ -230,9 +230,9 @@ def test_decoy_disc_with_yes_takes_best_guess(tmp_path, monkeypatch, cfg):
 def test_explicit_titles_by_number_and_playlist(tmp_path, monkeypatch, ui, cfg):
     fake = FakeTools().install(monkeypatch)
     fake.output_duration = 761.0
-    results = ripper.rip(opts(tmp_path, selectors=["3", "00011.mpls"], verify=False), cfg, ui)
-    assert [r.title.number for r in results] == [3, 4]
-    assert [r.path.name for r in results] == ["Example Movie (2010) - t03.mkv", "Example Movie (2010) - t04.mkv"]
+    results = ripper.rip(opts(tmp_path, selectors=["2", "00011.mpls"], verify=False), cfg, ui)
+    assert [r.title.number for r in results] == [2, 3]
+    assert [r.path.name for r in results] == ["Example Movie (2010) - t02.mkv", "Example Movie (2010) - t03.mkv"]
 
 
 def test_tv_disc_all_titles(tmp_path, monkeypatch, ui, cfg):
@@ -260,6 +260,26 @@ def test_decrypt_failure_without_fallback_reports_clearly(tmp_path, monkeypatch,
     with pytest.raises(DecryptionError) as exc:
         ripper.rip(opts(tmp_path), config.Config(), ui)
     assert "makemkv" in exc.value.hint.lower()
+
+
+def test_scan_lists_titles_of_undecryptable_disc(tmp_path, monkeypatch, capsys):
+    FakeTools(bd_info="real_ironman_bd_info.txt", list_titles="real_ironman_bd_list_titles_all.txt").install(monkeypatch)
+    assert cli.main(["--config", str(tmp_path / "none.toml"), "scan"]) == 0
+    captured = capsys.readouterr()
+    assert "Disc: Iron Man Disc 1  [IRON_MAN_D1]" in captured.out
+    assert "titles can be listed, but not ripped" in captured.err
+    line = next(l for l in captured.out.splitlines() if l.strip().startswith("11 "))
+    assert "00000.mpls" in line and "main feature" in line
+    assert "play-all" in next(l for l in captured.out.splitlines() if "00100.mpls" in l)
+
+
+def test_rip_of_undecryptable_disc_refuses_before_ffmpeg(tmp_path, monkeypatch, ui):
+    fake = FakeTools(bd_info="real_ironman_bd_info.txt", list_titles="real_ironman_bd_list_titles_all.txt")
+    fake.install(monkeypatch)
+    with pytest.raises(DecryptionError) as exc:
+        ripper.rip(opts(tmp_path, name="Iron Man (2008)"), config.Config(), ui)
+    assert "KEYDB.cfg" in str(exc.value)
+    assert fake.commands("ffmpeg") == []
 
 
 def test_auto_prefers_working_makemkv(tmp_path, monkeypatch, ui, cfg):
@@ -310,7 +330,7 @@ def test_cli_reports_error_with_hint_and_exit_code(tmp_path, monkeypatch, capsys
     code = cli.main(["--config", str(cfg_file), "rip", "-o", str(tmp_path), "-n", "X (2000)"])
     err = capsys.readouterr().err
     assert code == DecryptionError.exit_code
-    assert "error: This disc isn't readable with the open-source stack" in err
+    assert "error: This disc isn't readable with the open-source stack: libaacs has no processing key" in err
     assert "hint: Try the MakeMKV backend" in err
 
 
@@ -322,7 +342,6 @@ def test_cli_scan_table(tmp_path, monkeypatch, capsys):
     assert "Disc: Example Movie  [EXAMPLE_MOVIE_2010]" in out
     lines = {line.split()[0]: line for line in out.splitlines() if line.strip()[:1].isdigit()}
     assert "main feature" in lines["1"]
-    assert "duplicate of #1" in lines["2"]
     assert "1 title(s) shorter than 0:02:00 hidden" in out
 
 
@@ -331,5 +350,5 @@ def test_cli_scan_json(tmp_path, monkeypatch, capsys):
     assert cli.main(["--config", str(tmp_path / "none.toml"), "scan", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["main_feature"]["number"] == 1
-    assert data["duplicates"] == {"2": 1}
-    assert len(data["titles"]) == 5
+    assert data["duplicates"] == {}
+    assert len(data["titles"]) == 4

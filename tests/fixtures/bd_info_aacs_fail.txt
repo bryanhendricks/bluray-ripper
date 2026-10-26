@@ -1,9 +1,12 @@
-Disc info:
-  Volume Identifier   : NEW_RELEASE
-  BluRay detected     : yes
-  AACS detected       : yes
-  libaacs detected    : yes
-  AACS handled        : no
-  AACS error code     : -8
-  BD+ detected        : no
-  libbdplus detected  : yes
+Using libbluray version 1.4.1
+Volume Identifier   : NEW_RELEASE
+BluRay detected     : yes
+AACS detected       : yes
+libaacs detected    : yes
+Disc ID             : 0000000000000000000000000000000000000000
+AACS MKB version    : 81
+AACS handled        : no
+                      (no matching processing key)
+
+BD+ detected        : no
+dec.c:197: aacs_open() failed: -3!

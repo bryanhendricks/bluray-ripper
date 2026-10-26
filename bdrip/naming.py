@@ -11,6 +11,7 @@ from .errors import ConfigError
 _NAME_YEAR_RE = re.compile(r"^\s*(?P<title>.*?)\s*\((?P<year>\d{4})\)\s*$")
 # Characters that are invalid on common filesystems/SMB shares a library may live on.
 _BAD_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_DISC_NUMBER = re.compile(r"[\s:,-]*\b(?:dis[ck]|D)\s*\d+\s*$", re.I)  # "Iron Man Disc 1" -> "Iron Man"
 _VOLUME_NOISE = re.compile(r"\b(BLU[- ]?RAY|BLURAY|BD|BD50|BD25|DISC\s*\d+|D\d|WS|FS|US|UK|EU|NA)\b", re.I)
 
 
@@ -38,7 +39,7 @@ def parse_name(text: str) -> MediaName:
 def suggest_name(disc_name: str, volume_id: str) -> MediaName:
     """Best-effort name from disc metadata, e.g. 'EXAMPLE_MOVIE_2010' -> 'Example Movie (2010)'."""
     if disc_name and not disc_name.isupper():
-        return parse_name(disc_name)
+        return parse_name(_DISC_NUMBER.sub("", disc_name).strip() or disc_name)
     raw = disc_name or volume_id or "Unknown Disc"
     text = re.sub(r"[_.]+", " ", raw)
     year = None

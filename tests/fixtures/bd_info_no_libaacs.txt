@@ -1,6 +1,6 @@
-Disc info:
-  Volume Identifier   : SOME_DISC
-  BluRay detected     : yes
-  AACS detected       : yes
-  libaacs detected    : no
-  AACS handled        : no
+Using libbluray version 1.4.1
+Volume Identifier   : SOME_DISC
+BluRay detected     : yes
+AACS detected       : yes
+libaacs detected    : no
+AACS handled        : no

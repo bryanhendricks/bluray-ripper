@@ -1,11 +1,12 @@
-Searching for titles in /dev/sr0:
+Main title: 1
 index:   1 duration: 02:10:27 chapters:  24 angles:  1 clips:   1 (playlist: 00800.mpls) V:1 A:4  PG:6  IG:0  SV:0 SA:0
-	clip_id: 00055.m2ts  duration: 02:10:27  in: 00:00:00  out: 02:10:27
-index:   2 duration: 02:10:27 chapters:  24 angles:  1 clips:   1 (playlist: 00801.mpls) V:1 A:4  PG:6  IG:0  SV:0 SA:0
-	clip_id: 00055.m2ts  duration: 02:10:27  in: 00:00:00  out: 02:10:27
-index:   3 duration: 00:12:41 chapters:   1 angles:  1 clips:   1 (playlist: 00010.mpls) V:1 A:1  PG:2  IG:0  SV:0 SA:0
-	clip_id: 00100.m2ts  duration: 00:12:41  in: 00:00:00  out: 00:12:41
-index:   4 duration: 00:02:31 chapters:   1 angles:  1 clips:   1 (playlist: 00011.mpls) V:1 A:2  PG:1  IG:0  SV:0 SA:0
-	clip_id: 00101.m2ts  duration: 00:02:31  in: 00:00:00  out: 00:02:31
-index:   5 duration: 00:00:42 chapters:   1 angles:  1 clips:   1 (playlist: 00000.mpls) V:1 A:1  PG:0  IG:0  SV:0 SA:0
-	clip_id: 00001.m2ts  duration: 00:00:42  in: 00:00:00  out: 00:00:42
+	AUD: eng eng fra spa 
+	PG : eng fra spa eng fra spa 
+index:   2 duration: 00:12:41 chapters:   1 angles:  1 clips:   1 (playlist: 00010.mpls) V:1 A:1  PG:2  IG:0  SV:0 SA:0
+	AUD: eng 
+	PG : eng fra 
+index:   3 duration: 00:02:31 chapters:   1 angles:  1 clips:   1 (playlist: 00011.mpls) V:1 A:2  PG:1  IG:0  SV:0 SA:0
+	AUD: eng eng 
+	PG : eng 
+index:   4 duration: 00:00:42 chapters:   1 angles:  1 clips:   1 (playlist: 00000.mpls) V:1 A:1  PG:0  IG:0  SV:0 SA:0
+	AUD: eng 

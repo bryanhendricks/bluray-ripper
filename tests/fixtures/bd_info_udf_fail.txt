@@ -1,0 +1,6 @@
+Using libbluray version 1.4.1
+udfread ERROR: ECMA 167 Volume Recognition failed
+disc.c:333: failed opening UDF image /dev/sr0
+disc.c:437: error opening file BDMV/index.bdmv
+disc.c:437: error opening file BDMV/BACKUP/index.bdmv
+bd_open('/dev/sr0', '(null)') failed.

@@ -31,7 +31,8 @@ class Title:
     angles: int = 1
     size_bytes: int | None = None
     size_is_estimate: bool = True
-    clips: tuple[str, ...] = ()  # ordered clip ids (m2ts numbers) for duplicate detection
+    clips: tuple[str, ...] = ()  # ordered clip ids (m2ts numbers) for duplicate detection, if known
+    clip_count: int | None = None  # number of clips, when the ids themselves are unknown
     streams: list[Stream] = field(default_factory=list)
     # Counts reported by the enumerator when full stream info was not probed.
     video_count: int | None = None
@@ -39,9 +40,16 @@ class Title:
     subtitle_count: int | None = None
 
     def count(self, kind: str) -> int | None:
+        explicit = {"video": self.video_count, "audio": self.audio_count, "subtitle": self.subtitle_count}[kind]
+        if explicit is not None:
+            return explicit
         if self.streams:
             return sum(1 for s in self.streams if s.kind == kind)
-        return {"video": self.video_count, "audio": self.audio_count, "subtitle": self.subtitle_count}[kind]
+        return None
+
+    @property
+    def n_clips(self) -> int | None:
+        return len(self.clips) if self.clips else self.clip_count
 
     def streams_of(self, kind: str) -> list[Stream]:
         return [s for s in self.streams if s.kind == kind]
@@ -55,6 +63,7 @@ class Disc:
     name: str = ""  # human-friendly name when the disc provides one
     titles: list[Title] = field(default_factory=list)
     encrypted: bool | None = None
+    main_title_hint: int | None = None  # title number the enumerator itself considers the main title
     notes: list[str] = field(default_factory=list)
 
     @property

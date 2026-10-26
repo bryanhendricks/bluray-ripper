@@ -60,8 +60,13 @@ def backend_order(requested: str, cfg: Config) -> list[Backend]:
     return usable
 
 
-def scan_disc(device: str, requested: str, cfg: Config, ui: UI) -> tuple[Backend, Disc]:
-    """Scan with the preferred backend; on failure, offer the other one (per ``cfg.fallback``)."""
+def scan_disc(device: str, requested: str, cfg: Config, ui: UI, for_rip: bool = False) -> tuple[Backend, Disc]:
+    """Scan with the preferred backend; on failure, offer the other one (per ``cfg.fallback``).
+
+    With ``for_rip``, a disc the backend can list but not rip (libaacs can't
+    decrypt it) also counts as a failure. Without it, such a disc is returned
+    with the problem in ``disc.notes``.
+    """
     drive.ensure_disc(device)
     backends = backend_order(requested, cfg)
     first_error: BdripError | None = None
@@ -74,9 +79,13 @@ def scan_disc(device: str, requested: str, cfg: Config, ui: UI) -> tuple[Backend
                 break
         ui.info(f"Scanning {device} with the {backend.name} backend...")
         try:
-            return backend, backend.scan(device)
+            disc = backend.scan(device)
+            if for_rip and (problem := backend.check_readable(disc)):
+                raise problem
+            return backend, disc
         except FALLBACK_ERRORS as exc:
-            ui.warn(f"{backend.name}: {exc}")
+            if i < len(backends) - 1:  # otherwise it is reported once, as the final error
+                ui.warn(f"{backend.name}: {exc}")
             first_error = first_error or exc
     assert first_error is not None
     raise first_error
@@ -117,7 +126,7 @@ def select_titles(disc: Disc, *, selectors: list[str] | None, all_titles: bool, 
                                  "Lower --min-length or pick titles with --titles.")
         return picked
 
-    mf = heuristics.detect_main_feature(disc.titles, min_length)
+    mf = heuristics.detect_main_feature(disc.titles, min_length, disc.main_title_hint)
     if mf.title is None:
         raise SelectionError("could not find a main feature", "Pick titles with --titles (see 'bdrip scan').")
     if not mf.ambiguous:
@@ -261,7 +270,7 @@ def rip_title(backend: Backend, disc: Disc, title: Title, dest: Path, opts: RipO
 
 
 def rip(opts: RipOptions, cfg: Config, ui: UI) -> list[RipResult]:
-    backend, disc = scan_disc(opts.device, opts.backend, cfg, ui)
+    backend, disc = scan_disc(opts.device, opts.backend, cfg, ui, for_rip=True)
     for note in disc.notes:
         ui.warn(note)
     min_length = opts.min_length if opts.min_length is not None else parse_length(cfg.min_length)
@@ -321,7 +330,8 @@ def rip(opts: RipOptions, cfg: Config, ui: UI) -> list[RipResult]:
 
 RAW_COMMANDS = {
     "bd_info.txt": ["bd_info", "{device}"],
-    "bd_list_titles.txt": ["bd_list_titles", "-a", "-v", "{device}"],
+    "bd_list_titles.txt": ["bd_list_titles", "-l", "-s", "0", "{device}"],
+    "bd_list_titles_all.txt": ["bd_list_titles", "-a", "-l", "-s", "0", "{device}"],
     "makemkv_info.txt": ["makemkvcon", "-r", "--minlength=0", "info", "dev:{device}"],
 }
 

@@ -169,6 +169,10 @@ Known limitations of the **libbluray** backend:
 - ffmpeg's `bluray:` input carries no chapter marks and often no language tags.
   Tracks without a language tag are kept by `--audio-langs`/`--sub-langs`.
 - Sizes shown by `scan` are estimates (`~`), based on `size_estimate_mbps`.
+- `bd_list_titles` (libbluray 1.4) doesn't print which clips each playlist is
+  made of. bdrip therefore relies on libbluray to drop duplicate playlists, and
+  recognises "play all" playlists by their clip count and total length. Decoy
+  playlists of the same length are flagged as ambiguous, not resolved.
 
 With the **MakeMKV** backend, MakeMKV's own *default selection rule* decides
 which tracks are kept. To keep everything, set the rule to `+sel:all` in
@@ -196,3 +200,4 @@ bdrip scan --dump-raw ./capture
 ```
 
 [docs/manual-test-checklist.md](docs/manual-test-checklist.md) lists the checks to run on real discs.
+To test from a Windows machine through WSL2, see [docs/wsl-testing.md](docs/wsl-testing.md).

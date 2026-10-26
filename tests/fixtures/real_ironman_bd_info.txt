@@ -1,0 +1,48 @@
+Using libbluray version 1.4.1
+Volume Identifier   : IRON_MAN_D1
+BluRay detected     : yes
+First Play supported: yes
+Top menu supported  : yes
+HDMV titles         : 0
+BD-J titles         : 81
+UNSUPPORTED titles  : 81
+
+BD-J detected       : yes
+Java VM found       : no
+BD-J handled        : no
+BD-J organization ID: 7fff5555
+BD-J disc ID        : 00000000414331313731313042565230
+
+AACS detected       : yes
+libaacs detected    : yes
+Disc ID             : 3528DC627F7E766D65396829107BC8B3317500C5
+AACS MKB version    : 9
+AACS handled        : no
+                      (AACS configuration file missing)
+
+BD+ detected        : no
+
+Application info:
+  initial mode preference : 2D
+  3D content exists       : No
+  video format            : ignored (0x0)
+  frame rate              : ignored (0x0)
+  initial dynamic range   : SDR (0x0)
+  provider data           : '          Deluxe Digital Studios'
+
+Disc library metadata:
+Metadata file       : bdmt_eng.xml
+Language            : eng
+Disc name           : Iron Man Disc 1
+Alternative         : <undefined>
+Disc #              : 1/1
+TOC count           : 1
+	Title 1: Iron Man Disc 1
+Thumbnail count     : 2
+	iron_meta_d1_sm.jpg 	
+	iron_meta_d1_lg.jpg 	
+keydbcfg.c:701: No valid AACS configuration files found
+aacs.c:121: No usable AACS libraries found!
+dec.c:197: aacs_open() failed: -2!
+bdj.c:795: BD-J check: Failed to load JVM library
+bdj.c:795: BD-J check: Failed to load JVM library

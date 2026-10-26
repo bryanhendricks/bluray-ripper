@@ -115,7 +115,7 @@ def cmd_scan(args, cfg, ui) -> int:
 
     dupes = heuristics.duplicate_map(disc.titles)
     play_all = heuristics.play_all_numbers(heuristics.dedupe(disc.titles))
-    mf = heuristics.detect_main_feature(disc.titles, cfg.min_length_seconds)
+    mf = heuristics.detect_main_feature(disc.titles, cfg.min_length_seconds, disc.main_title_hint)
 
     if args.json:
         out = asdict(disc)
@@ -131,7 +131,8 @@ def cmd_scan(args, cfg, ui) -> int:
     for note in disc.notes:
         ui.warn(note)
     print()
-    print(f"{'#':>3}  {'Playlist':<11} {'Length':>8} {'Ch':>3} {'Size':>9}  {'V':>1} {'A':>2} {'S':>2}  Notes")
+    print(f"{'#':>3}  {'Playlist':<11} {'Length':>8} {'Ch':>3} {'Size':>9}  {'V':>1} {'A':>2} {'S':>2}  "
+          f"{'Languages':<22} Notes")
     for t in shown:
         notes = []
         if mf.title is t:
@@ -142,13 +143,16 @@ def cmd_scan(args, cfg, ui) -> int:
             notes.append(f"duplicate of #{dupes[t.number]}")
         if t.number in play_all:
             notes.append("play-all")
+        if heuristics.is_loop(t):
+            notes.append("repeating clips (menu loop?)")
         if t.angles > 1:
             notes.append(f"{t.angles} angles")
         size = ("~" if t.size_is_estimate else "") + format_size(t.size_bytes)
         cnt = lambda k: "?" if t.count(k) is None else str(t.count(k))  # noqa: E731
         print(f"{t.number:>3}  {t.playlist or '-':<11} {format_hms(t.duration):>8} {t.chapters:>3} {size:>9}  "
-              f"{cnt('video'):>1} {cnt('audio'):>2} {cnt('subtitle'):>2}  {', '.join(notes)}")
-        if t.streams:
+              f"{cnt('video'):>1} {cnt('audio'):>2} {cnt('subtitle'):>2}  {language_summary(t):<22} "
+              f"{', '.join(notes)}".rstrip())
+        if args.streams:
             for s in t.streams:
                 if s.kind != "video":
                     print(f"{'':>17}{s.kind:<9} {s.summary()}")
@@ -158,9 +162,17 @@ def cmd_scan(args, cfg, ui) -> int:
     if mf.ambiguous and mf.title:
         print(f"\nMain feature is ambiguous: {mf.reason}.")
         print(f"Pick one with: bdrip rip --titles N   (best guess: #{mf.title.number})")
-    if not args.streams and backend.name == "libbluray":
-        print("\nTrack languages: run with --streams for details.")
     return 0
+
+
+def language_summary(t) -> str:
+    """'A:eng,fra S:eng,fra,spa' -- distinct languages per kind, in disc order."""
+    parts = []
+    for kind, label in (("audio", "A"), ("subtitle", "S")):
+        langs = list(dict.fromkeys(s.language or "und" for s in t.streams_of(kind)))
+        if langs:
+            parts.append(f"{label}:{','.join(langs)}")
+    return " ".join(parts)
 
 
 def cmd_rip(args, cfg, ui) -> int:

@@ -1,41 +1,25 @@
-Searching for titles in /dev/sr0:
-index:   1 duration: 01:47:11 chapters:  16 angles:  1 clips:  4 (playlist: 00100.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00010.m2ts  duration: 00:26:50
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
-	clip_id: 00013.m2ts  duration: 00:26:50
-index:   2 duration: 01:47:12 chapters:  16 angles:  1 clips:  4 (playlist: 00101.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00010.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
-	clip_id: 00013.m2ts  duration: 00:26:50
-index:   3 duration: 01:47:13 chapters:  16 angles:  1 clips:  4 (playlist: 00102.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00012.m2ts  duration: 00:26:50
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00010.m2ts  duration: 00:26:50
-	clip_id: 00013.m2ts  duration: 00:26:50
-index:   4 duration: 01:47:14 chapters:  16 angles:  1 clips:  4 (playlist: 00103.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00013.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00010.m2ts  duration: 00:26:50
-index:   5 duration: 01:47:15 chapters:  16 angles:  1 clips:  4 (playlist: 00104.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00010.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00013.m2ts  duration: 00:26:50
-index:   6 duration: 01:47:16 chapters:  16 angles:  1 clips:  4 (playlist: 00105.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00010.m2ts  duration: 00:26:50
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00013.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
-index:   7 duration: 01:47:17 chapters:  16 angles:  1 clips:  4 (playlist: 00106.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
-	clip_id: 00013.m2ts  duration: 00:26:50
-	clip_id: 00010.m2ts  duration: 00:26:50
-index:   8 duration: 01:47:18 chapters:  16 angles:  1 clips:  4 (playlist: 00107.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
-	clip_id: 00013.m2ts  duration: 00:26:50
-	clip_id: 00010.m2ts  duration: 00:26:50
-	clip_id: 00011.m2ts  duration: 00:26:50
-	clip_id: 00012.m2ts  duration: 00:26:50
+Main title: 3
+index:   1 duration: 01:47:11 chapters:  16 angles:  1 clips:   4 (playlist: 00100.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   2 duration: 01:47:12 chapters:  16 angles:  1 clips:   4 (playlist: 00101.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   3 duration: 01:47:13 chapters:  16 angles:  1 clips:   4 (playlist: 00102.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   4 duration: 01:47:14 chapters:  16 angles:  1 clips:   4 (playlist: 00103.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   5 duration: 01:47:15 chapters:  16 angles:  1 clips:   4 (playlist: 00104.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   6 duration: 01:47:16 chapters:  16 angles:  1 clips:   4 (playlist: 00105.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   7 duration: 01:47:17 chapters:  16 angles:  1 clips:   4 (playlist: 00106.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 
+index:   8 duration: 01:47:18 chapters:  16 angles:  1 clips:   4 (playlist: 00107.mpls) V:1 A:3  PG:4  IG:0  SV:0 SA:0
+	AUD: eng fra spa 
+	PG : eng fra spa por 

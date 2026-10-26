@@ -25,6 +25,9 @@ def test_parse_name(text, title, year):
     ("", "EXAMPLE_MOVIE_2010", "Example Movie (2010)"),
     ("", "SOME_FILM_BLURAY", "Some Film"),
     ("", "", "Unknown Disc"),
+    ("Iron Man Disc 1", "IRON_MAN_D1", "Iron Man"),
+    ("Some Show: Season 2 - Disc 3", "", "Some Show: Season 2"),
+    ("Toy Story 3", "", "Toy Story 3"),
 ])
 def test_suggest_name(disc_name, volume, expected):
     assert naming.suggest_name(disc_name, volume).name == expected
