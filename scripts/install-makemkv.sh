@@ -3,13 +3,12 @@
 # makemkv.com, following the upstream Linux instructions:
 # https://forum.makemkv.com/forum/viewtopic.php?f=3&t=224
 #
-# The MakeMKV licence prompt is MakeMKV's own: you read it and type "yes".
-# Once you have read it, --accept-eula answers it for you on later runs.
+# Running it accepts MakeMKV's licence (src/eula_en_linux.txt in makemkv-bin)
+# on your behalf, without MakeMKV's interactive prompt.
 # This script does not register MakeMKV or handle any keys.
 #
 # Usage: scripts/install-makemkv.sh [--version X.Y.Z] [--prefix /usr]
 #                                   [--build-dir DIR] [--no-deps] [--download-only]
-#                                   [--accept-eula]
 set -euo pipefail
 
 BASE_URL=https://www.makemkv.com/download
@@ -18,7 +17,6 @@ prefix=/usr
 build_dir="${XDG_CACHE_HOME:-$HOME/.cache}/bdrip/makemkv-build"
 install_deps=1
 download_only=0
-accept_eula=0
 
 die() { echo "error: $*" >&2; exit 1; }
 step() { echo; echo "==> $*"; }
@@ -30,8 +28,7 @@ while [ $# -gt 0 ]; do
         --build-dir) build_dir="${2:?--build-dir needs a value}"; shift 2 ;;
         --no-deps) install_deps=0; shift ;;
         --download-only) download_only=1; shift ;;
-        --accept-eula) accept_eula=1; shift ;;
-        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1" ;;
     esac
 done
@@ -81,20 +78,16 @@ if [ "$download_only" -eq 1 ]; then
     exit 0
 fi
 
-if [ "$accept_eula" -eq 0 ] && [ ! -t 0 ]; then
-    die "run this from a terminal (MakeMKV's licence prompt needs your answer), or pass --accept-eula"
-fi
-
 if [ "$install_deps" -eq 1 ]; then
     step "Installing build dependencies (needs sudo)"
     if command -v apt-get >/dev/null; then
         sudo apt-get update
         sudo apt-get install -y build-essential pkg-config libc6-dev libssl-dev \
-            libexpat1-dev libavcodec-dev zlib1g-dev less
+            libexpat1-dev libavcodec-dev zlib1g-dev
     elif command -v dnf >/dev/null; then
         # pkgconfig() names let dnf pick ffmpeg-free or RPM Fusion's ffmpeg,
         # whichever is installed.
-        sudo dnf install -y gcc-c++ make pkgconf-pkg-config glibc-devel less \
+        sudo dnf install -y gcc-c++ make pkgconf-pkg-config glibc-devel \
             'pkgconfig(openssl)' 'pkgconfig(expat)' 'pkgconfig(zlib)' 'pkgconfig(libavcodec)'
     else
         die "unknown package manager; install the build tools yourself and use --no-deps"
@@ -107,14 +100,10 @@ step "Building $oss"
 (cd "$oss" && ./configure --prefix="$prefix" --disable-gui && make -j"$jobs")
 
 step "MakeMKV licence"
-if [ "$accept_eula" -eq 1 ]; then
-    # makemkv-bin's Makefile skips its prompt when this marker exists.
-    mkdir -p "$bin/tmp"
-    echo accepted > "$bin/tmp/eula_accepted"
-    echo "Accepted with --accept-eula. The licence text is in $work/$bin/src/eula_en_linux.txt"
-else
-    echo "MakeMKV's licence opens in 'less' next (press q when done), then asks you to type \"yes\"."
-fi
+# makemkv-bin's Makefile skips its prompt when this marker exists.
+mkdir -p "$bin/tmp"
+echo accepted > "$bin/tmp/eula_accepted"
+echo "Accepted on your behalf. The licence text is in $work/$bin/src/eula_en_linux.txt"
 (cd "$bin" && make)
 
 step "Installing into $prefix (needs sudo)"
