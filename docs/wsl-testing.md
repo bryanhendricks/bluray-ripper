@@ -61,6 +61,14 @@ The reset may come from USB power: slim drives can draw more than one port
 supplies when spinning up. If it also happens on native Linux, try another
 port, the enclosure's Y-cable, or a powered hub.
 
+**Don't let Windows sleep during a rip.** Sleep breaks the USB/IP connection
+without `--auto-attach` noticing, and WSL keeps the old `/dev/sr0`. Any read of
+it then hangs in the kernel, and even `kill -9` can't stop it. To recover, run
+`wsl --shutdown`, then `usbipd attach --wsl --busid <id> --auto-attach` again.
+
+The same steps work for the Docker image. Build it inside WSL, then run
+`scripts/docker-bdrip.sh` there.
+
 Throughput through USB/IP was about 5 MB/s, roughly 1× Blu-ray speed. Ripping
 a feature takes well over an hour this way, so expect a native Linux machine
 to be much faster.
