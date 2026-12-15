@@ -116,7 +116,7 @@ anything else into MakeMKV's settings.
 ### bdrip itself
 
 ```sh
-git clone <this repo> bdrip && cd bdrip
+git clone https://github.com/bryanhendricks/bluray-ripper.git && cd bluray-ripper
 pipx install .
 bdrip doctor
 ```
