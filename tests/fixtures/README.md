@@ -13,6 +13,7 @@ was *Iron Man* (2008) disc 1, and the machine had no `KEYDB.cfg`.
 | `real_ironman_bd_list_titles_all.txt` | `bd_list_titles -a -l -s 0 /dev/sr0` |
 | `real_ironman_bd_list_titles_nolang.txt` | `bd_list_titles /dev/sr0` with libbluray's stderr log removed |
 | `real_ironman_makemkv_info.txt` | `makemkvcon -r --minlength=0 info dev:/dev/sr0` (MakeMKV 2.0.0, first run) |
+| `real_ironman_makemkv_mkv.txt` | `makemkvcon -r --progress=-same --minlength=0 mkv dev:/dev/sr0 36 <dir>` |
 
 What these captures showed:
 
@@ -29,7 +30,10 @@ What these captures showed:
 - With `--minlength=0`, MakeMKV lists 103 titles: the playlists plus every
   `.m2ts` clip on its own. It reports which clips make up each playlist (TINFO
   attribute 26), and for every subtitle track it adds a "(forced only)" copy
-  (SINFO attribute 22 = 6144). Its default selection leaves those copies out.
+  (SINFO attribute 22 = 6144). MakeMKV decides while ripping which copies to
+  keep: a short extra kept none of 4, and the full film kept 3 of 8.
+- While ripping, MakeMKV's progress counter runs twice: once for a re-scan of
+  the disc, then for saving the file.
 
 ## Synthetic fixtures
 
@@ -43,6 +47,7 @@ Each one follows the real format above.
 | `bd_info_ok.txt` / `bd_info_aacs_fail.txt` / `bd_info_no_libaacs.txt` / `bd_info_udf_fail.txt` | AACS and filesystem status variants |
 | `ffmpeg_stderr_*.txt` | ffmpeg failure classification (wording taken from ffmpeg's source, not captured) |
 | `makemkv_*.txt` | `makemkvcon -r` output (written before the real capture above; the expiry message codes are guesses) |
+| `makemkv_forum_beta_key.html` | MakeMKV forum post with the beta key (the key is fake) |
 
 ## Adding captures
 

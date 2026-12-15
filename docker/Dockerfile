@@ -32,7 +32,7 @@ COPY --from=makemkv /staging/ /
 # fail the build now if anything is missing rather than at the first rip.
 RUN ldconfig && ! ldd /usr/bin/makemkvcon | grep 'not found'
 
-COPY pyproject.toml README.md /src/
+COPY pyproject.toml README.md LICENSE /src/
 COPY bdrip /src/bdrip
 RUN python3 -m venv /opt/bdrip \
     && /opt/bdrip/bin/pip install --no-cache-dir /src \

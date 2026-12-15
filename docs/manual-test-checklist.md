@@ -3,6 +3,18 @@
 Run on each target distro (Debian/Ubuntu and Fedora), once per backend where
 the backend can read the disc. Record the disc, the backend and the result.
 
+**Done so far (October 2026):** *Iron Man* disc 1, MakeMKV 2.0.0, Ubuntu under
+WSL2. `doctor`, `scan`, a short extra and the full film passed in the Docker
+image, with verification and eject. Everything else here is still to do on a
+real disc. The boxes are left empty so the list can be reused.
+
+## Docker image
+
+- [ ] A fresh clone builds by following the README's quick start
+- [ ] `scripts/docker-bdrip.sh doctor` fetches the beta key and passes
+- [ ] `scripts/docker-bdrip.sh rip --name "..."` saves files owned by your user, and the disc ejects
+- [ ] `BDRIP_OUTPUT` and `BDRIP_DEVICE` are respected
+
 ## Setup
 
 - [ ] `bdrip doctor` with the drive unplugged reports no drive and how to fix it
@@ -41,7 +53,7 @@ and consider adding it to `tests/fixtures/`.
 - [ ] Ctrl-C during a rip: no `.bdrip-tmp-*` folder or partial file remains; exit code 130
 - [ ] Output dir on a nearly full disk: fails before ripping with "Not enough free space"
 - [ ] Scratched disc: read error reported with position; retry happens; partial files removed
-- [ ] MakeMKV with an expired key: doctor and rip both say so and point to MakeMKV's own registration
+- [ ] MakeMKV with an expired key: doctor and rip both say so and explain how to fix it
 
 ## Options
 - [ ] `--audio-langs eng --sub-langs eng` keeps only those tracks (plus untagged ones)

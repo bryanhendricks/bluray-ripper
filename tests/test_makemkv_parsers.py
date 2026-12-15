@@ -95,7 +95,7 @@ def test_evaluation_messages_by_text_are_not_key_problems(text):
 
 def test_real_forced_only_subtitles_are_derived(fixture):
     # MakeMKV lists a "(forced only)" copy of each subtitle track (flags 6144);
-    # its default selection skips them, so they aren't expected in the output.
+    # it often drops them while ripping, so they aren't expected in the output.
     disc = parse_info(fixture("real_ironman_makemkv_info.txt"), "/dev/sr0")
     extra = next(t for t in disc.titles if t.playlist == "00026.m2ts")
     subs = [s for s in extra.streams if s.kind == "subtitle"]

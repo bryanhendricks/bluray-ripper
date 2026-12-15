@@ -46,7 +46,9 @@ _FAILED_RE = re.compile(r"(\d+)\s+failed", re.I)
 _NO_DRIVE_RE = re.compile(r"can'?t find any usable optical drives|failed to open disc|no disc", re.I)
 
 KEY_HINT = ("Enter the current key in MakeMKV's own UI (Help > Register) or set app_Key in "
-            "~/.MakeMKV/settings.conf, or update MakeMKV. bdrip does not manage MakeMKV keys.")
+            "~/.MakeMKV/settings.conf, or update MakeMKV. bdrip does not manage MakeMKV keys. "
+            "In the Docker image, run it again to fetch a new key, or rebuild it with "
+            "docker build --no-cache to update MakeMKV.")
 
 
 @dataclass

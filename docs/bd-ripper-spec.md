@@ -1,5 +1,12 @@
 # Project Spec: `bdrip` — A Linux Blu-ray (1080p) Ripping Front-End
 
+> **Note:** this is the original plan, kept for reference. The [README](../README.md)
+> describes how bdrip works now. The main differences:
+> - The Docker image and `docker/makemkv_beta_key.py` fetch MakeMKV's public beta
+>   key, which §4.2 rules out.
+> - `MSG:5053` (§4.2) turned out to be MakeMKV's offer to start its evaluation
+>   period, not an expiry message.
+
 ## 1. Goal
 
 Build a Linux command-line tool (with an optional small GUI/web UI later) that makes it easy to rip the main feature, or selected titles, from a standard 1080p Blu-ray disc in a USB Blu-ray drive into MKV files for a local media library (Plex/Jellyfin).

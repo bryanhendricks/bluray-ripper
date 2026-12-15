@@ -38,7 +38,7 @@ the attach command and run `usbipd detach --busid <id>`.
 
 ## The spin-up reset problem
 
-The test drive reset itself each time it spun up from idle, about 40 s after
+At first, the test drive reset itself each time it spun up from idle, about 40 s after
 the last read. Under Windows a reset like that goes unnoticed, but it breaks
 the USB/IP connection. The kernel log shows `vhci_hcd: connection closed`,
 then I/O errors on sector 64, and `/dev/sr0` disappears. libbluray then
@@ -57,18 +57,17 @@ Two things work around it:
   scripts/wsl-bdrip.sh rip --name "Movie (2010)"
   ```
 
-The reset may come from USB power: slim drives can draw more than one port
-supplies when spinning up. If it also happens on native Linux, try another
-port, the enclosure's Y-cable, or a powered hub.
+The resets stopped after connecting the drive with a different cable (USB-C) to
+a different port: a full film then ripped with none. Try that first, or a
+powered hub. The exact cause wasn't confirmed.
 
 **Don't let Windows sleep during a rip.** Sleep breaks the USB/IP connection
 without `--auto-attach` noticing, and WSL keeps the old `/dev/sr0`. Any read of
 it then hangs in the kernel, and even `kill -9` can't stop it. To recover, run
 `wsl --shutdown`, then `usbipd attach --wsl --busid <id> --auto-attach` again.
 
-The same steps work for the Docker image. Build it inside WSL, then run
-`scripts/docker-bdrip.sh` there.
+The Docker image works in WSL too, and is what ripped the full film. Follow the
+README's quick start inside Ubuntu.
 
-Throughput through USB/IP was about 5 MB/s, roughly 1× Blu-ray speed. Ripping
-a feature takes well over an hour this way, so expect a native Linux machine
-to be much faster.
+A full film (30.9 GB) took 61 minutes to rip this way, about 8 MB/s. Earlier
+tests on the first cable managed about 5 MB/s. Native Linux hasn't been timed.
