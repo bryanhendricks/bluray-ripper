@@ -85,6 +85,11 @@ Things to check:
   The other, about 1:31:04, is "The Naked Now" (0:45:34) and "Code of Honor"
   (0:45:30) joined together, going by the published lengths. The 23:46 title is
   the "Energized!" featurette.
+- The published episode lengths found so far run from 45:10 to 45:39, so the helper
+  only treats 44:45 to 46:15 as an episode. The closest extras are "Making It So"
+  (season 2, up to 42:01) and "Lensing Star Trek" (season 7, about 47 minutes).
+  "Journey's End" (season 7, about 45 minutes) is on disc 6, where the only
+  episode is the 92:10 finale.
 - TMDB counts "Encounter at Farpoint" and "All Good Things..." as one episode
   each, and TheTVDB counts each as two. `TNG_NUMBERING` picks between them.
 - The file names for both settings were run through Jellyfin's own parser

@@ -99,14 +99,16 @@ rip_disc() {
 import json, sys
 key, mode, names = sys.argv[1], sys.argv[2], sys.argv[3:]
 count, doubles = len(names), int(key in ("1-1", "7-6"))
-# Published lengths in seconds (TheDiscDb), to double-check the order on these discs.
-known = {"1-1": [5481, 2734, 2730], "2-2": [2729, 2714, 2728, 2734]}.get(key)
+# Published lengths in seconds (TheDiscDb, Memory Alpha), to double-check the order on these discs.
+known = {"1-1": [5481, 2734, 2730], "2-2": [2729, 2714, 2728, 2734], "7-6": [5530]}.get(key)
 text = sys.stdin.read()
 disc = json.loads(text[("\n" + text).index("\n{"):])   # skip any start-up messages
 dupes = {int(n): o for n, o in disc["duplicates"].items()}
 titles = disc["titles"]
 say = lambda *a: print(*a, file=sys.stderr, flush=True)
-def is_episode(t): return 43 * 60 <= t["duration"] <= 48 * 60
+# Published episode lengths are 45:10 to 45:39. One bonus feature is about 47 minutes.
+SHORTEST, LONGEST = 44 * 60 + 45, 46 * 60 + 15
+def is_episode(t): return SHORTEST <= t["duration"] <= LONGEST
 def is_double(t): return 88 * 60 <= t["duration"] <= 96 * 60
 def hms(s): return "{}:{:02d}:{:02d}".format(int(s) // 3600, int(s) // 60 % 60, int(s) % 60)
 
@@ -117,7 +119,7 @@ for t in episodes:
     for n in sorted(sums, reverse=True):
         sums.setdefault(n + 1, set()).update(x + t["duration"] for x in sums[n])
 def is_play_all(t):
-    parts = [set(e["clips"]) for e in episodes if e["clips"] and e is not t and set(e["clips"]) <= set(t["clips"])]
+    parts = [set(e["clips"]) for e in titles if e["clips"] and e["duration"] >= 600 and e["duration"] < t["duration"] and set(e["clips"]) <= set(t["clips"])]
     if len(parts) > 1 and set().union(*parts) == set(t["clips"]): return True
     return any(abs(x - t["duration"]) <= 5 for n in sums if n > 1 for x in sums[n])
 play_all = {t["number"] for t in titles if is_play_all(t)}
@@ -125,6 +127,8 @@ play_all = {t["number"] for t in titles if is_play_all(t)}
 usable = sorted((t for t in titles if (t["playlist"] or "").endswith(".mpls")
                  and t["number"] not in dupes and t["number"] not in play_all), key=lambda t: t["playlist"])
 long = [t for t in usable if is_double(t)] if doubles else []
+if known and doubles:   # a documentary can be this long too, so prefer the published length
+    long = [t for t in long if abs(t["duration"] - known[0]) <= 3] or long
 normal = [t for t in usable if is_episode(t)] if count > doubles else []
 guess, problem = long + normal, ""
 if len(long) != doubles or len(normal) != count - doubles:
@@ -153,8 +157,8 @@ for t in shown:
             "several episodes joined together (play all)" if t["number"] in play_all else
             "double-length episode?" if doubles and is_double(t) else
             "episode?" if is_episode(t) else
-            "longer than an episode: extended cut?" if 48 * 60 < t["duration"] < 70 * 60 else
-            "too short for an episode: bonus feature?" if t["duration"] < 43 * 60 else "")
+            "longer than an episode: extended cut or bonus feature?" if LONGEST < t["duration"] < 70 * 60 else
+            "too short for an episode: bonus feature?" if t["duration"] < SHORTEST else "")
     clips = ",".join(t["clips"])
     say(" {:>3}  {:<10}  {}  {:>4.1f} GB  {:>8}  {:>5}/{:<4}  {:<12}  {}".format(
         t["number"], t["playlist"] or "-", hms(t["duration"]), (t["size_bytes"] or 0) / 1e9, t["chapters"],
