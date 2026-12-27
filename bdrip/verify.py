@@ -37,6 +37,18 @@ def verify_output(path: Path, title: Title, tolerance_seconds: float = 5.0, tole
         problems.append("output has no duration (truncated or corrupt file?)")
     elif title.duration:
         allowed = max(tolerance_seconds, title.duration * tolerance_percent / 100)
+        if duration - title.duration > allowed:
+            # The file is as long as its longest track, and discs exist where one
+            # audio track overruns by minutes. What counts is the video.
+            ends = ffmpeg.track_ends(path, title.duration - 60)
+            video_end = max((end for kind, end in ends.values() if kind == "video"), default=None)
+            if video_end is not None and abs(video_end - title.duration) <= allowed:
+                late = [f"{kind} track (stream #{i}) runs until {format_hms(end)}"
+                        for i, (kind, end) in sorted(ends.items()) if end - title.duration > allowed]
+                warnings.append(f"the video is the right length ({format_hms(video_end)}), but "
+                                + (", ".join(late) or f"the file says it is {format_hms(duration)}")
+                                + "; players may show the longer time")
+                duration = video_end
         diff = duration - title.duration
         if abs(diff) > allowed:
             kind = "shorter" if diff < 0 else "longer"

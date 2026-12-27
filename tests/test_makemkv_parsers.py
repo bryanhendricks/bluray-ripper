@@ -155,3 +155,22 @@ def test_rip_reports_lost_drive(monkeypatch, tmp_path, fixture):
     disc = parse_info(fixture("real_ironman_makemkv_info.txt"), "/dev/sr0")
     with pytest.raises(NoDiscError, match="lost the drive"):
         MakeMKVBackend().rip(disc, disc.titles[36], tmp_path)
+
+
+def test_unreadable_disc_error_shows_makemkv_messages():
+    from bdrip.errors import NoDiscError
+    text = "\n".join([
+        'MSG:1005,0,1,"MakeMKV v2.0.0 linux(x64-release) started","%1 started","MakeMKV v2.0.0"',
+        'DRV:0,2,999,12,"BD-ROM EXAMPLE","SOME_DISC","/dev/sr0"',
+        'DRV:1,256,999,0,"","",""',
+        'MSG:9999,0,0,"The reason it failed","The reason it failed"',
+        'MSG:5010,0,0,"Failed to open disc","Failed to open disc"',
+        "TCOUNT:0",
+    ])
+    with pytest.raises(NoDiscError) as err:
+        parse_info(text, "/dev/sr0")
+    message = str(err.value)
+    assert "BD-ROM EXAMPLE" in message and "SOME_DISC" in message
+    assert "The reason it failed" in message and "started" not in message
+    with pytest.raises(NoDiscError, match="doesn't list this drive"):
+        parse_info(text, "/dev/sr1")

@@ -35,6 +35,7 @@ KEY_CODES = {5021, 5052, 5054, 5055, 5095}
 # Informational, not failures (seen on a real first run of MakeMKV 2.0.0):
 # 5053 offers to start the evaluation period, 5050 says how many days are left.
 MSG_EVAL_OFFER, MSG_EVAL_REMAINING = 5053, 5050
+MSG_STARTED = 1005
 PRGT_SAVING = "5024"  # PRGT:5024,0,"Saving all titles to MKV files"
 _KEY_TEXT_RE = re.compile(
     r"(?:evaluation|trial) period (?:has )?(?:expired|ended)|key (?:has )?expired|"
@@ -123,6 +124,21 @@ def evaluation_note(messages: list[Message]) -> str | None:
     return next((m.text for m in messages if m.code == MSG_EVAL_REMAINING), None)
 
 
+def _scan_details(robot: RobotOutput, device: str) -> str:
+    """What MakeMKV itself said about a failed scan, for the error message."""
+    # DRV:index,visible,enabled,flags,drive name,disc name,device path
+    mine = next((d for d in robot.drives if len(d) >= 7 and d[6] == device), None)
+    if mine:
+        lines = [f"It sees the drive ({mine[4]}) " + (f"and a disc labelled {mine[5]}." if mine[5]
+                                                     else "but no disc label.")]
+    else:
+        lines = ["It doesn't list this drive at all."]
+    texts = [m.text for m in robot.messages if m.code not in (MSG_STARTED, MSG_EVAL_OFFER)]
+    if texts:
+        lines += ["MakeMKV's messages:"] + [f"  {t}" for t in texts[-8:]]
+    return "\n".join(f"    {line}" for line in lines)
+
+
 def _stream(attrs: dict[int, tuple[int, str]]) -> Stream | None:
     code, value = attrs.get(AP_TYPE, (0, ""))
     kind = STREAM_KIND_CODES.get(code) or STREAM_KIND_NAMES.get(value.strip().lower())
@@ -187,9 +203,9 @@ def parse_info(text: str, device: str) -> Disc:
         texts = " ".join(m.text for m in robot.messages)
         if _NO_DRIVE_RE.search(texts) or robot.tcount == 0:
             raise NoDiscError(
-                f"MakeMKV found no readable Blu-ray in {device}.",
-                "Check that a disc is inserted, that the sg module is loaded and that you can access "
-                "/dev/sg* (run 'bdrip doctor').")
+                f"MakeMKV found no readable Blu-ray in {device}.\n{_scan_details(robot, device)}",
+                "Reinsert the disc, wait until the drive goes quiet and try again, then try another disc. "
+                "'bdrip doctor' checks the drive and its permissions but doesn't try to open the disc.")
     return disc
 
 
