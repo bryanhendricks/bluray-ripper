@@ -85,6 +85,9 @@ Things to check:
   The other, about 1:31:04, is "The Naked Now" (0:45:34) and "Code of Honor"
   (0:45:30) joined together, going by the published lengths. The 23:46 title is
   the "Energized!" featurette.
+- On at least one copy of season 1 disc 1, one audio track of "Encounter at
+  Farpoint" runs to about 1:37:08, 6 minutes past the video. Older bdrip versions
+  reject that file ("Output verification failed").
 - The published episode lengths found so far run from 45:10 to 45:39, so the helper
   only treats 44:45 to 46:15 as an episode. The closest extras are "Making It So"
   (season 2, up to 42:01) and "Lensing Star Trek" (season 7, about 47 minutes).

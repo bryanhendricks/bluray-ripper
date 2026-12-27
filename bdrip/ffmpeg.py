@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from . import proc
 from .errors import ToolFailedError
@@ -56,6 +57,29 @@ def duration_from_ffprobe(data: dict) -> float | None:
         return float(data.get("format", {}).get("duration"))
     except (TypeError, ValueError):
         return None
+
+
+def track_ends(path: Path, start: float, timeout: float = 900) -> dict[int, tuple[str, float]]:
+    """Where each track really ends: stream index -> (kind, seconds).
+
+    Reads only the packets after ``start`` seconds, so tracks that end before
+    that are left out.
+    """
+    res = proc.run(
+        ["ffprobe", "-v", "error", "-read_intervals", f"{max(start, 0):.0f}", "-i", str(path),
+         "-show_entries", "packet=codec_type,stream_index,pts_time", "-of", "csv=p=0"],
+        timeout=timeout,
+        check=False,
+    )
+    ends: dict[int, tuple[str, float]] = {}
+    for line in res.stdout.splitlines():
+        try:
+            kind, index, pts = line.strip().split(",")[:3]
+            if float(pts) > ends.get(int(index), ("", 0.0))[1]:
+                ends[int(index)] = (kind, float(pts))
+        except ValueError:  # e.g. pts "N/A"
+            continue
+    return ends
 
 
 class ProgressParser:

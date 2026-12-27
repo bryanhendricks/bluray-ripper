@@ -257,7 +257,7 @@ duplicates and "play all" playlists made from the episode clips.
 1. Checks free space against the estimated size before it starts.
 2. Rips into a hidden temporary folder next to the destination. Ctrl-C or a failure removes that folder.
 3. Retries after a read error (`read_retries`, default 1 extra attempt).
-4. Uses ffprobe to check the result. The duration must be within 5 s or 1 % of the title's length, and video and audio must be present. A file that fails is kept as `*.unverified.mkv` so you can inspect it.
+4. Uses ffprobe to check the result. The duration must be within 5 s or 1 % of the title's length, and video and audio must be present. If only an audio or subtitle track overruns, that's a warning, not a failure. A file that fails is kept as `*.unverified.mkv` so you can inspect it.
 5. Ejects the disc (unless you pass `--no-eject`). Any compression runs after the eject, so you can insert the next disc.
 
 **Compression** (`--compress`, or `compress_by_default = true`) uses
