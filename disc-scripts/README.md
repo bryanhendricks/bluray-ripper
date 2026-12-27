@@ -23,6 +23,15 @@ Try `TNG_EXTRA=(--dry-run)` (or that script's equivalent) on the first disc. It
 shows which title becomes which file and rips nothing. After the first real rip,
 play a few files to check that the right episode is behind each name.
 
+### When a disc can't be sorted automatically
+
+The helper drops bonus features, extended cuts and "play all" titles, then
+matches the rest to the episodes in file number order. If it doesn't find the
+expected number, it lists the disc's titles with their length, size, chapters,
+tracks and clips, and asks which is which. Press Enter to take its suggestion,
+type another number, `s` to skip an episode or `q` to stop. Set `TNG_PICK="ask"`
+to get that list every time.
+
 ## File names
 
 Names follow what [Jellyfin](https://jellyfin.org/docs/general/server/media/shows)
@@ -58,6 +67,8 @@ Things to check:
   which shifts every later episode in the season.
 - **Long extras.** Extended cuts and documentaries can be as long as an episode,
   and `bdrip rip --all` would number them as episodes.
+- **"Play all" titles.** These join several episodes, so their clips or total
+  length match those episodes added together. They can look like a double episode.
 - **Order.** Titles aren't always listed in episode order. Playlist numbers are a better guide, but not a guarantee.
 - **Editions.** Another region or a re-release may have different discs.
 
@@ -70,6 +81,10 @@ Things to check:
   the episode order and the number of episodes per disc. Check them against the box.
 - Playlist order was confirmed as episode order on season 1 disc 1 and season 2
   disc 2 only. The script assumes the same for the rest.
+- Season 1 disc 1 has two 91-minute titles. "Encounter at Farpoint" is 1:31:21.
+  The other, about 1:31:04, is "The Naked Now" (0:45:34) and "Code of Honor"
+  (0:45:30) joined together, going by the published lengths. The 23:46 title is
+  the "Energized!" featurette.
 - TMDB counts "Encounter at Farpoint" and "All Good Things..." as one episode
   each, and TheTVDB counts each as two. `TNG_NUMBERING` picks between them.
 - The file names for both settings were run through Jellyfin's own parser

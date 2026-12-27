@@ -33,6 +33,11 @@ export TNG_NUMBERING="tmdb"
 #   yes = keep only a smaller x265 version; much slower, and the full-quality rip is deleted
 export TNG_COMPRESS="no"
 
+# How to match the titles on a disc to episodes:
+#   auto = sort them out by length and file number; only ask you if that doesn't work
+#   ask  = always show the list and let you confirm or change each one
+export TNG_PICK="auto"
+
 # Extra "bdrip rip" options for every disc, for example:
 #   TNG_EXTRA=(--dry-run)          show the plan, rip nothing
 #   TNG_EXTRA=(--sub-langs eng)    keep only English subtitles
@@ -42,10 +47,11 @@ TNG_EXTRA=()
 ############ SECTION 2: HELPER (paste as is) ############
 
 # rip_disc S<season> D<disc> E<first>[-E<last>] "Title of first episode" "Title of next" ...
-# Several discs hold extended cuts or documentaries that "bdrip rip --all" would
-# number as episodes. This scans the disc, picks titles by episode length in
-# playlist order, and rips only if it finds exactly the expected number. Files are
-# ripped into a hidden folder and moved into the library under their final names.
+# Discs also hold extended cuts, documentaries and "play all" titles that join several
+# episodes. This scans the disc, drops those, and matches what's left to the episodes in
+# file number order. If the count is wrong it lists the titles and asks you which is
+# which. Files are ripped into a hidden folder and moved into the library under their
+# final names.
 rip_disc() {
     local bdrip="$BDRIP_REPO/scripts/docker-bdrip.sh" usage='usage: rip_disc S01 D2 E04-E05 "Title" "Title"'
     if [[ ! "$1 $2 $3" =~ ^S([0-9]+)\ D([0-9]+)\ E([0-9]+)(-E([0-9]+))?$ ]]; then
@@ -53,7 +59,7 @@ rip_disc() {
     fi
     local season=$((10#${BASH_REMATCH[1]})) disc=$((10#${BASH_REMATCH[2]}))
     local first=$((10#${BASH_REMATCH[3]})) last=$((10#${BASH_REMATCH[5]:-${BASH_REMATCH[3]}}))
-    local count=$((last - first + 1)) doubles=0
+    local count=$((last - first + 1))
     shift 3
     if [[ $# -ne $count ]]; then
         echo "Expected $count episode title(s) but got $#. $usage" >&2; return 2
@@ -64,10 +70,9 @@ rip_disc() {
         no)  compress=(--no-compress) ;;
         *)   echo "TNG_COMPRESS must be yes or no, not '$TNG_COMPRESS'." >&2; return 2 ;;
     esac
-    case "$season-$disc" in 1-1|7-6) doubles=1 ;; esac
 
     # Work out the final file names.
-    local options=" ${TNG_EXTRA[*]} " folder tag title ep=$first dests=()
+    local options=" ${TNG_EXTRA[*]} " folder tag title ep=$first dests=() labels=()
     printf -v folder '%s/%s/Season %02d' "$BDRIP_OUTPUT" "$TNG_FOLDER" "$season"
     for title in "$@"; do
         printf -v tag 'S%02dE%02d' "$season" "$ep"
@@ -79,6 +84,7 @@ rip_disc() {
             esac
         fi
         dests+=("$folder/$TNG_NAME - $tag - ${title//\//-}.mkv")
+        labels+=("$tag $title")
         if [[ -e "${dests[-1]}" && "$options" != *" --overwrite "* ]]; then
             echo "Already there: ${dests[-1]}" >&2
             echo "To rip this disc again, set TNG_EXTRA=(--overwrite)." >&2; return 1
@@ -91,28 +97,107 @@ rip_disc() {
     json="$("$bdrip" scan --json)" || { echo "Scan failed; nothing was ripped." >&2; return 1; }
     titles="$(printf '%s\n' "$json" | python3 -c '
 import json, sys
-count, doubles = int(sys.argv[1]), int(sys.argv[2])
+key, mode, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+count, doubles = len(names), int(key in ("1-1", "7-6"))
+# Published lengths in seconds (TheDiscDb), to double-check the order on these discs.
+known = {"1-1": [5481, 2734, 2730], "2-2": [2729, 2714, 2728, 2734]}.get(key)
 text = sys.stdin.read()
 disc = json.loads(text[("\n" + text).index("\n{"):])   # skip any start-up messages
-dupes = {int(n) for n in disc["duplicates"]}
-found = sorted((t for t in disc["titles"] if t["number"] not in dupes
-                and (t["playlist"] or "").endswith(".mpls")), key=lambda t: t["playlist"])
-def between(lo, hi):
-    return [t for t in found if lo * 60 <= t["duration"] <= hi * 60]
-long, normal = between(88, 96) if doubles else [], between(43, 48) if count > doubles else []
-if len(long) != doubles or len(normal) != count - doubles:
-    print(f"Expected {count} episode(s) but found {len(long) + len(normal)}. "
-          "Is this the right disc? Nothing was ripped.\nTitles over 20 minutes:", file=sys.stderr)
-    for t in disc["titles"]:
-        if t["duration"] >= 1200:
-            print("  #{} {} {:.1f} min".format(t["number"], t["playlist"], t["duration"] / 60), file=sys.stderr)
-    sys.exit(1)
-print(",".join(t["playlist"] for t in long + normal))
-' "$count" "$doubles")" || return 1
+dupes = {int(n): o for n, o in disc["duplicates"].items()}
+titles = disc["titles"]
+say = lambda *a: print(*a, file=sys.stderr, flush=True)
+def is_episode(t): return 43 * 60 <= t["duration"] <= 48 * 60
+def is_double(t): return 88 * 60 <= t["duration"] <= 96 * 60
+def hms(s): return "{}:{:02d}:{:02d}".format(int(s) // 3600, int(s) // 60 % 60, int(s) % 60)
 
-    local playlists i
-    IFS=, read -ra playlists <<< "$titles"
-    for i in "${!dests[@]}"; do echo "   ${playlists[i]} -> ${dests[i]##*/}"; done
+# A "play all" title joins other titles: same clips, or a length equal to their sum.
+episodes = [t for t in titles if is_episode(t) and t["number"] not in dupes]
+sums = {0: {0}}
+for t in episodes:
+    for n in sorted(sums, reverse=True):
+        sums.setdefault(n + 1, set()).update(x + t["duration"] for x in sums[n])
+def is_play_all(t):
+    parts = [set(e["clips"]) for e in episodes if e["clips"] and e is not t and set(e["clips"]) <= set(t["clips"])]
+    if len(parts) > 1 and set().union(*parts) == set(t["clips"]): return True
+    return any(abs(x - t["duration"]) <= 5 for n in sums if n > 1 for x in sums[n])
+play_all = {t["number"] for t in titles if is_play_all(t)}
+
+usable = sorted((t for t in titles if (t["playlist"] or "").endswith(".mpls")
+                 and t["number"] not in dupes and t["number"] not in play_all), key=lambda t: t["playlist"])
+long = [t for t in usable if is_double(t)] if doubles else []
+normal = [t for t in usable if is_episode(t)] if count > doubles else []
+guess, problem = long + normal, ""
+if len(long) != doubles or len(normal) != count - doubles:
+    problem = "expected {} episode(s) but found {}".format(count, len(guess))
+elif known and any(abs(t["duration"] - k) > 3 for t, k in zip(guess, known)):
+    problem = "the lengths do not match the published ones for this disc"
+
+def result(picks):
+    for name, t in zip(names, picks):
+        say("  {}  <-  {}".format(name, "skipped" if t is None else
+            "#{} {} {}".format(t["number"], t["playlist"], hms(t["duration"]))))
+    print(",".join("-" if t is None else t["playlist"] if (t["playlist"] or "").endswith(".mpls")
+                   else str(t["number"]) for t in picks))
+    sys.exit(0)
+
+if not problem and mode != "ask":
+    result(guess)
+
+say("\nDisc label: {}".format(disc["name"] or disc["volume_id"] or "unknown"))
+if problem: say("Could not sort this disc automatically: {}. Is it the right disc?".format(problem))
+say("\n   #  File        Length   Size     Chapters  Audio/Subs  Clips         Notes")
+shown = [t for t in titles if t["duration"] >= 600]
+for t in shown:
+    kinds = [s["kind"] for s in t["streams"] if not s["derived"]]
+    note = ("copy of #{}".format(dupes[t["number"]]) if t["number"] in dupes else
+            "several episodes joined together (play all)" if t["number"] in play_all else
+            "double-length episode?" if doubles and is_double(t) else
+            "episode?" if is_episode(t) else
+            "longer than an episode: extended cut?" if 48 * 60 < t["duration"] < 70 * 60 else
+            "too short for an episode: bonus feature?" if t["duration"] < 43 * 60 else "")
+    clips = ",".join(t["clips"])
+    say(" {:>3}  {:<10}  {}  {:>4.1f} GB  {:>8}  {:>5}/{:<4}  {:<12}  {}".format(
+        t["number"], t["playlist"] or "-", hms(t["duration"]), (t["size_bytes"] or 0) / 1e9, t["chapters"],
+        kinds.count("audio"), kinds.count("subtitle"), clips if len(clips) <= 12 else clips[:9] + "...", note))
+say("(titles under 10 minutes are not listed)\n")
+say("File numbers usually go up in episode order. A normal episode is about 45:30.")
+if known: say("Published lengths: " + ", ".join("{} {}".format(n, hms(k)) for n, k in zip(names, known)))
+say("For each episode, type a # from the list. Enter = the suggestion in [ ], s = skip it, q = quit.\n")
+
+try: tty = open("/dev/tty")
+except OSError: say("No terminal to ask on. Nothing was ripped."); sys.exit(1)
+by_number, picks = {t["number"]: t for t in titles}, []
+fits = len(long) == doubles
+for i, name in enumerate(names):
+    pool = long if i < doubles else normal if fits or not doubles else []
+    j = i if i < doubles else i - doubles
+    default = pool[j] if j < len(pool) and pool[j] not in picks else None
+    while True:
+        print("{} [{}]: ".format(name, default["number"] if default else "s"), end="", file=sys.stderr, flush=True)
+        line = tty.readline()
+        answer = line.strip().lower().lstrip("#")
+        if not line or answer == "q": say("Nothing was ripped."); sys.exit(1)
+        if answer == "s" or (not answer and not default): picks.append(None); break
+        t = default if not answer else by_number.get(int(answer)) if answer.isdigit() else None
+        if t is None: say("  Please type a # from the list, s or q."); continue
+        if t in picks: say("  #{} is already used for another episode.".format(t["number"])); continue
+        picks.append(t); break
+if not any(picks): say("Nothing was picked, so nothing was ripped."); sys.exit(1)
+say("")
+result(picks)
+' "$season-$disc" "$TNG_PICK" "${labels[@]}")" || return 1
+
+    # Leave out any episodes that were skipped in the picker.
+    local picks keep=() i
+    IFS=, read -ra picks <<< "$titles"
+    titles=""
+    for i in "${!dests[@]}"; do
+        if [[ "${picks[i]}" != "-" ]]; then
+            titles+="${titles:+,}${picks[i]}"
+            keep+=("${dests[i]}")
+        fi
+    done
+    dests=("${keep[@]}")
 
     # Rip under plain names, then move the finished files into the library.
     local stage="$BDRIP_OUTPUT/.tng-ripping" from kind status=0
