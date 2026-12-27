@@ -88,6 +88,8 @@ Things to check:
 - On at least one copy of season 1 disc 1, one audio track of "Encounter at
   Farpoint" runs to about 1:37:08, 6 minutes past the video. Older bdrip versions
   reject that file ("Output verification failed").
+  [`repair-tng-s01d1.sh`](repair-tng-s01d1.sh) fixes such files without ripping
+  again, and compresses any episode from that disc that isn't compressed yet.
 - The published episode lengths found so far run from 45:10 to 45:39, so the helper
   only treats 44:45 to 46:15 as an episode. The closest extras are "Making It So"
   (season 2, up to 42:01) and "Lensing Star Trek" (season 7, about 47 minutes).
