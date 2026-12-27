@@ -10,7 +10,7 @@
 #   2. For each disc: insert it, wait for the drive to settle, paste its line.
 #
 # Build the Docker image first (see the main README.md). Allow about 1.4 TB for
-# the whole series (roughly 8 GB per episode).
+# the whole series (roughly 8 GB per episode) without compression.
 
 ############ SECTION 1: SETTINGS (edit, then paste) ############
 
@@ -28,11 +28,15 @@ export TNG_FOLDER="$TNG_NAME (1987) [tmdbid-655]"
 #   tvdb = the pilot is S01E01-E02 (so season 1 shifts by one), the finale S07E25-E26
 export TNG_NUMBERING="tmdb"
 
+# Compress each episode to x265 after ripping?
+#   no  = keep the full-quality rip (about 8 GB per episode)
+#   yes = keep only a smaller x265 version; much slower, and the full-quality rip is deleted
+export TNG_COMPRESS="no"
+
 # Extra "bdrip rip" options for every disc, for example:
-#   TNG_EXTRA=(--dry-run)                    show the plan, rip nothing
-#   TNG_EXTRA=(--sub-langs eng)              keep only English subtitles
-#   TNG_EXTRA=(--compress --delete-source)   keep a smaller x265 version instead (slow)
-#   TNG_EXTRA=(--overwrite)                  redo a disc that was partly ripped
+#   TNG_EXTRA=(--dry-run)          show the plan, rip nothing
+#   TNG_EXTRA=(--sub-langs eng)    keep only English subtitles
+#   TNG_EXTRA=(--overwrite)        redo a disc that was partly ripped
 TNG_EXTRA=()
 
 ############ SECTION 2: HELPER (paste as is) ############
@@ -54,6 +58,12 @@ rip_disc() {
     if [[ $# -ne $count ]]; then
         echo "Expected $count episode title(s) but got $#. $usage" >&2; return 2
     fi
+    local compress
+    case "$TNG_COMPRESS" in
+        yes) compress=(--compress --delete-source) ;;
+        no)  compress=(--no-compress) ;;
+        *)   echo "TNG_COMPRESS must be yes or no, not '$TNG_COMPRESS'." >&2; return 2 ;;
+    esac
     case "$season-$disc" in 1-1|7-6) doubles=1 ;; esac
 
     # Work out the final file names.
@@ -107,7 +117,7 @@ print(",".join(t["playlist"] for t in long + normal))
     # Rip under plain names, then move the finished files into the library.
     local stage="$BDRIP_OUTPUT/.tng-ripping" from kind status=0
     BDRIP_OUTPUT="$stage" "$bdrip" rip --tv --name disc --season "$season" --first-episode "$first" \
-        --titles "$titles" --overwrite "${TNG_EXTRA[@]}" || status=$?
+        --titles "$titles" --overwrite "${compress[@]}" "${TNG_EXTRA[@]}" || status=$?
     if [[ "$options" == *" --dry-run "* ]]; then return "$status"; fi
     mkdir -p "$folder" || return 1
     for i in "${!dests[@]}"; do
