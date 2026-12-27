@@ -83,6 +83,8 @@ In the `doctor` output, only `[FAIL]` and `[WARN]` lines need attention. The
 If bdrip can't tell which title is the film, it asks you. To see what's on a
 disc first, run `scripts/docker-bdrip.sh scan`.
 
+Ready-made commands for specific box sets are in [disc-scripts](disc-scripts/README.md).
+
 **If MakeMKV says it's too old or has expired**, get the latest version.
 `--no-cache` matters: without it, Docker may reuse the old one.
 
