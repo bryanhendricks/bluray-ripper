@@ -1,5 +1,31 @@
 # Disc scripts
 
+## TL;DR
+
+Ripping *Star Trek: The Next Generation*, from the `bluray-ripper` folder:
+
+1. **Once:** build the Docker image: `docker build -f docker/Dockerfile -t bdrip .`
+2. **Rip:** open [`star-trek-tng-complete-series.sh`](star-trek-tng-complete-series.sh).
+   Edit section 1, then paste sections 1 and 2 into a terminal. For each disc, insert
+   it and paste its line, for example:
+
+   ```sh
+   rip_disc S01 D2 E04-E08 "The Last Outpost" "Where No One Has Gone Before" "Lonely Among Us" "Justice" "The Battle"
+   ```
+
+3. **Compress:** in a second terminal, paste section 1 again, then run:
+
+   ```sh
+   bash disc-scripts/compress-tng.sh
+   ```
+
+   Keep ripping while it works. Run it again whenever there are new episodes, even if
+   it's still going. Add `--status` to see the progress.
+4. **Watch:** point a Jellyfin "Shows" library at your output folder (`~/Videos/TV`
+   unless you changed it).
+
+## What this folder is for
+
 Ready-made rip commands for specific films, shows and box sets. bdrip can't know
 which episode a disc title is, so each script here records that for one release:
 which disc holds what, what each file should be called, and which titles on the
@@ -22,6 +48,23 @@ and `python3`, on a Linux PC.
 Try `TNG_EXTRA=(--dry-run)` (or that script's equivalent) on the first disc. It
 shows which title becomes which file and rips nothing. After the first real rip,
 play a few files to check that the right episode is behind each name.
+
+### Compressing
+
+The TNG script only rips. [`compress-tng.sh`](compress-tng.sh) shrinks the episodes
+to x265 afterwards, or in a second terminal while you rip more discs:
+
+```sh
+bash disc-scripts/compress-tng.sh             # everything that isn't compressed yet
+bash disc-scripts/compress-tng.sh S03         # only season 3
+bash disc-scripts/compress-tng.sh --status    # what's done, running and waiting
+```
+
+It handles several episodes at once, because one x265 encode can't use all the cores
+of a big machine. `TNG_JOBS` sets how many, and `TNG_PRESET` the x265 preset.
+You can start it more than once: the copies share that limit and never take the same
+episode. Status files and logs are in the hidden `.tng-compress` folder in the
+output folder. An original is replaced only after the new file has been checked.
 
 ### When a disc can't be sorted automatically
 
