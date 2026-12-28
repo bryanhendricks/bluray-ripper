@@ -23,6 +23,23 @@ Try `TNG_EXTRA=(--dry-run)` (or that script's equivalent) on the first disc. It
 shows which title becomes which file and rips nothing. After the first real rip,
 play a few files to check that the right episode is behind each name.
 
+### Compressing
+
+The TNG script only rips. [`compress-tng.sh`](compress-tng.sh) shrinks the episodes
+to x265 afterwards, or in a second terminal while you rip more discs:
+
+```sh
+bash disc-scripts/compress-tng.sh             # everything that isn't compressed yet
+bash disc-scripts/compress-tng.sh S03         # only season 3
+bash disc-scripts/compress-tng.sh --status    # what's done, running and waiting
+```
+
+It handles several episodes at once, because one x265 encode can't use all the cores
+of a big machine. `TNG_JOBS` sets how many, and `TNG_PRESET` the x265 preset.
+You can start it more than once: the copies share that limit and never take the same
+episode. Status files and logs are in the hidden `.tng-compress` folder in the
+output folder. An original is replaced only after the new file has been checked.
+
 ### When a disc can't be sorted automatically
 
 The helper drops bonus features, extended cuts and "play all" titles, then

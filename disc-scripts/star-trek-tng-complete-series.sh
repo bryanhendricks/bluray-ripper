@@ -10,7 +10,10 @@
 #   2. For each disc: insert it, wait for the drive to settle, paste its line.
 #
 # Build the Docker image first (see the main README.md). Allow about 1.4 TB for
-# the whole series (roughly 8 GB per episode) without compression.
+# the whole series (roughly 8 GB per episode).
+#
+# This only rips. To shrink the episodes, run compress-tng.sh in another terminal; it
+# can work through finished episodes while you rip more discs.
 
 ############ SECTION 1: SETTINGS (edit, then paste) ############
 
@@ -27,11 +30,6 @@ export TNG_FOLDER="$TNG_NAME (1987) [tmdbid-655]"
 #   tmdb = Jellyfin's built-in source; the pilot is S01E01, the finale S07E25
 #   tvdb = the pilot is S01E01-E02 (so season 1 shifts by one), the finale S07E25-E26
 export TNG_NUMBERING="tmdb"
-
-# Compress each episode to x265 after ripping?
-#   no  = keep the full-quality rip (about 8 GB per episode)
-#   yes = keep only a smaller x265 version; much slower, and the full-quality rip is deleted
-export TNG_COMPRESS="no"
 
 # How to match the titles on a disc to episodes:
 #   auto = sort them out by length and file number; only ask you if that doesn't work
@@ -64,12 +62,6 @@ rip_disc() {
     if [[ $# -ne $count ]]; then
         echo "Expected $count episode title(s) but got $#. $usage" >&2; return 2
     fi
-    local compress
-    case "$TNG_COMPRESS" in
-        yes) compress=(--compress --delete-source) ;;
-        no)  compress=(--no-compress) ;;
-        *)   echo "TNG_COMPRESS must be yes or no, not '$TNG_COMPRESS'." >&2; return 2 ;;
-    esac
 
     # Work out the final file names.
     local options=" ${TNG_EXTRA[*]} " folder tag title ep=$first dests=() labels=()
@@ -204,18 +196,14 @@ result(picks)
     dests=("${keep[@]}")
 
     # Rip under plain names, then move the finished files into the library.
-    local stage="$BDRIP_OUTPUT/.tng-ripping" from kind status=0
+    local stage="$BDRIP_OUTPUT/.tng-ripping" from status=0
     BDRIP_OUTPUT="$stage" "$bdrip" rip --tv --name disc --season "$season" --first-episode "$first" \
-        --titles "$titles" --overwrite "${compress[@]}" "${TNG_EXTRA[@]}" || status=$?
+        --titles "$titles" --overwrite --no-compress "${TNG_EXTRA[@]}" || status=$?
     if [[ "$options" == *" --dry-run "* ]]; then return "$status"; fi
     mkdir -p "$folder" || return 1
     for i in "${!dests[@]}"; do
         printf -v from '%s/disc/Season %02d/disc - S%02dE%02d' "$stage" "$season" "$season" "$((first + i))"
-        for kind in "" " - x265"; do
-            if [[ -e "$from$kind.mkv" ]]; then
-                mv -f "$from$kind.mkv" "${dests[i]%.mkv}$kind.mkv" || status=1
-            fi
-        done
+        if [[ -e "$from.mkv" ]]; then mv -f "$from.mkv" "${dests[i]}" || status=1; fi
         if [[ -e "${dests[i]}" ]]; then
             echo "In library: ${dests[i]}"
         else
