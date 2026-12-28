@@ -1,5 +1,31 @@
 # Disc scripts
 
+## TL;DR
+
+Ripping *Star Trek: The Next Generation*, from the `bluray-ripper` folder:
+
+1. **Once:** build the Docker image: `docker build -f docker/Dockerfile -t bdrip .`
+2. **Rip:** open [`star-trek-tng-complete-series.sh`](star-trek-tng-complete-series.sh).
+   Edit section 1, then paste sections 1 and 2 into a terminal. For each disc, insert
+   it and paste its line, for example:
+
+   ```sh
+   rip_disc S01 D2 E04-E08 "The Last Outpost" "Where No One Has Gone Before" "Lonely Among Us" "Justice" "The Battle"
+   ```
+
+3. **Compress:** in a second terminal, paste section 1 again, then run:
+
+   ```sh
+   bash disc-scripts/compress-tng.sh
+   ```
+
+   Keep ripping while it works. Run it again whenever there are new episodes, even if
+   it's still going. Add `--status` to see the progress.
+4. **Watch:** point a Jellyfin "Shows" library at your output folder (`~/Videos/TV`
+   unless you changed it).
+
+## What this folder is for
+
 Ready-made rip commands for specific films, shows and box sets. bdrip can't know
 which episode a disc title is, so each script here records that for one release:
 which disc holds what, what each file should be called, and which titles on the
